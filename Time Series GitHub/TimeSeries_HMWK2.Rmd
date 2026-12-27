@@ -1,0 +1,373 @@
+---
+title: "HMWK 2 TIME SERIES"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-09-12"
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    extra_dependencies: ['amsmath', 'someotherpackage']
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=TRUE, warning=FALSE, message=FALSE,fig.width=6, fig.height=4)
+```
+
+2.3 When smoothing time series data, it is sometimes advantageous to give decreasing amounts of weights to values farther away from the center.  Consider the simple two-sided moving average smoother of the form:
+
+ 
+$$
+     x_t= 1/4(w_{t-1} + 2w_t + w_{t+1})
+$$
+
+ 
+where wt are independent with zero mean and variance σ^2. Determine the autocovariance and autocorrelation functions as a function of lag h and sketch the ACF as a function of h.
+ 
+
+
+
+
+$$
+ \gamma_v(s,t) = cov(v_s,v_t)=cov(1/4(w_{s-1}+2w_s+w_{s+1}),1/4(w_{t-1}+2w_t+w_{t+1}))\\
+$$
+
+ 
+If $h=0$
+
+
+\begin{align}
+\gamma_v(t,t)= 1/16 [cov((w_{t-1}+2w_t+w_{t+1},(w_{t-1}+2w_t+w_{t+1})]\\
+
+         &=1/16[cov(w_{t-1},w_{t-1})+4cov(w_t,w_t)+cov(w_{t+1},w_{t+1}]\\
+
+         &=1/16[\sigma_w^2+ 4\sigma_w^2+ \sigma_w^2]\\
+
+         &=3/8\sigma_w^2\\
+         
+\end{align}
+
+If $h=\pm1$
+\begin{align}
+\gamma_v(t-1,t)= 1/16 [cov((w_{t-2}+2w_{t-1}+w_t),(w_{t-1}+2w_t+w_{t+1})]\\
+
+         &=1/16[cov(2w_{t-1},w_{t-1})+cov(w_t,2w_t)]\\
+
+         &=1/16[2\sigma_w^2+ 2\sigma_w^2]\\
+
+         &=1/4\sigma_w^2\\
+         
+\end{align}
+
+If $h=\pm2$
+\begin{align}
+\gamma_v(t-2,t)= 1/16 [cov((w_{t-3}+2w_{t-2}+w_{t-1}),(w_{t-1}+2w_t+w_{t+1})]\\
+
+         &=1/16[cov(w_{t-1},w_{t-1})]\\
+
+         &=1/16\sigma_w^2\\
+         
+\end{align}
+
+If $|h|>2$
+$$\gamma_v(s,t) = 0$$
+
+Autocorrelation function(ACF)
+
+$$\rho(s,t) = \frac{\gamma(s,t)}{\sqrt{\gamma(s,s)\gamma(t,t)}})$$
+
+If $h=0$
+
+\begin{align}
+\rho(t,t) = \frac{\gamma(t,t)}{\sqrt{\gamma(t,t)^2}})
+&=\frac{3/8\sigma_w^2}{\sqrt{(3/8\sigma_w^2)^2}}
+&= 1
+\end{align}
+
+If $h=\pm1$
+
+\begin{align}
+\rho(t-1,t) = \frac{\gamma(t,t)}{\sqrt{\gamma(t-1,t-1)\gamma(t,t)}})
+&=\frac{1/4\sigma_w^2}{\sqrt{(3/8\sigma_w^2)^2}}
+&=\frac{2}{3}
+\end{align}
+
+If $h=\pm2$
+
+\begin{align}
+\rho(t-2,t) = \frac{\gamma(t,t)}{\sqrt{\gamma(t-2,t-2)\gamma(t,t)}})
+&=\frac{1/16\sigma_w^2}{\sqrt{(3/8\sigma_w^2)^2}}
+&=\frac{1}{6}
+\end{align}
+
+If $|h| >2$ 
+$$\rho(s,t) = 0$$
+
+```{r}
+h <- c(-5,-4,-3,-2,-1,0,1,2,3,4,5)
+xt <- c(0,0,0,1/6,2/3,1,2/3,1/6,0,0,0)
+data <- data.frame(h,xt)
+plot(data$h,data$xt, col="blue", main="ACF", xlab="h", ylab="xt")
+```
+
+ 2.5 Consider the random walk with drift model:
+ 
+  $x_t = δ + x_{t-1} +w_t$
+  
+ for t =1,2,..., with $x_0=0$, where $w_t$ is white noise with variance $σ^2$
+ 
+ a) Show that the model can be written as $x_t= δ_t + \Sigma^t_{k=1} w_k$  k=1,..t
+
+
+\begin{align}
+t=1\\
+x_1= δ_1 + w_1\\
+t=t-1\\
+x_{t-1}=\delta_{t-1}+\sigma^{t-1}_{k=1}w_k\\
+t=t\\
+x_t = δ + x_{t-1} +w_t
+&= \delta + \delta_{t-1}+\sigma^{t-1}_{k=1}w_k+w_t\\
+&= \delta_t + \Sigma^t_{k=1}w_k
+ 
+\end{align}
+ 
+ b) Find the mean function and the autocovariance function of $x_t$
+ 
+ 
+ Mean
+ 
+ 
+\begin{align}
+x_t = \delta + x_{t-1} + w_t\\
+x_{t-1} =  \delta +  \delta_{t-1}+\sigma^{t-1}_{k=1}w_k + w_t\\
+x_1 =  \delta*t+x_0+sigma^{t-1}_{i=0}w_{t-i}\\
+E (x_t)= E(\delta t) + E(\sigma^{t-1}_{i=0}w_{t-i}))\\
+ &=\delta_t\\
+ 
+\end{align}
+ 
+ 
+ Autocovariance
+\begin{align}
+ \gamma(s,t)=cov(x_s,x_t)
+ &=cov(\sigma^s_{j=1}wj,\sigma^t_{k=1}wk)\\
+ &=E(w_1 + ... + w_s)(w_1 + ... + w_s + w_{s + 1} + ... + w_t)\\
+ &== min(s,t)\sigma^2_w
+\end{align}
+ 
+ 
+ 
+ c) Argue that xt is not stationary.
+ 
+ The series is non-stationary since the mean and auto-covariance depend on time.
+ 
+ 
+ d) Show ρx(t-1,t)= sqrt((t-1)/t) → 1 as t → ∞..  What is the implication of this result?
+ 
+$$\rho_{x_{(t−1,t)}}=\frac{\gamma_{(t−1,t)}}{\sqrt{\gamma_{(t−1,t−1)}\gamma_{(t,t)}}}$$
+In section b that autocovariance of a random walk with drift series is $$min(s,t)\sigma^2_w$$
+
+$$\rho_{x_{(t−1,t)}}=\frac{(t-1)\sigma^2_w}{\sqrt{((t-1)\sigma^2_w(t\sigma^2_w)}}$$
+$$\rho_{x_{(t−1,t)}}=\sqrt{\frac{(t-1)}{t}}$$
+
+so $$\rho_{x_{(t−1,t)}}→ 1\ t → ∞$$
+
+This implies that as t goes to infinity, the difference between t-1 and t will be negligible.
+
+
+ 
+ e) Suggest a transformation to make the series stationary, and prove that the transformed series is stationary.
+ 
+$$x_t-x_{t-1}=\delta+w_t$$
+$$y_t=\delta+w_t$$
+$$E(y_t)=\delta$$    Independent of t
+
+$$s=t+h$$
+$$\gamma(t+h,t)=cov(Y_{t+h},y_t)=cov(y_h,y_0)=\gamma(h,0)=\sigma^2_w$$
+
+Also, independent of t
+ 
+ 
+ 2.7 A time series with a periodic component can be constructed from
+ 
+ $$x_t = U1 sin(2πω_0t) + U2 cos(2πω_0t)$$,
+    
+where U1 and U2 are independent r.v. with zero means and E(U1^2)=E(U2^2)=σ^2.  The constant ωo determines the period or time it takes the process to make one complete cycle.  Show that this series is weakly stationary with autocovariance function:
+    
+    $$γ(h)=σ^2cos(2πω_0h)$$
+    
+$$E(x_t)=E(U1) sin(2\pi\omega_0t) + E(U2) cos(2\pi\omega_0t) = 0$$
+
+Constant and do not dependent on t.
+
+
+\begin{align}
+V(x_t)=V(U1) sin^2(2\pi\omega_0t) + V(U2) cos^2(2\pi\omega_0t)\\
+&=(\sigma^2)(sin^2(2\pi\omega_0t)+cos^2(2\pi\omega_0t))\\
+&=\sigma^2\\
+\end{align}
+
+$$cov(x_t+h,x_t)$$
+\begin{align}
+\gamma(h)=cov(U1 sin(2\pi\omega_0(t+h)) + U2 cos(2\pi\omega_0(t+h)),U1 sin(2πω_0t) + U2 cos(2πω_0t))\\
+&=cov(U1,U1)sin(2\pi\omega_0(t+h))sin(2πω_0t) + cov(U2,U2)cos(2\pi\omega_0(t+h))cos(2πω_0t)\\
+&=\sigma^2sin(2\pi\omega_0(t+h))sin(2πω_0t)+\sigma^2cos(2\pi\omega_0(t+h))cos(2πω_0t)\\
+&=\sigma^2cos(2\pi\omega_0(t+h)-2πω_0t)\\
+&=\sigma^2cos(2πω_0t+2πω_0h-2πω_0t)\\
+&=\sigma^2cos(2πω_0h)\\
+\end{align}
+
+$$γ(h)=σ^2cos(2πω_0h)$$
+
+COS(x-y)= cos(x)cos(y) + sin(x)sin(y)
+
+Mean and covariance do not depend on t then weakly stationary.
+
+
+
+    
+ 2.8 Consider two series $$x_t=w_t$$
+                          $$y_t = w_t-θw_{t-1} + u_t$$,
+where wt and ut are independent white noise series with variance σw^2 and σu^2 respectively, and θ is an unsepecified constant.
+ 
+a) Express the ACF, ρy(h), for h=0,+-1,+-2,... of the series yt as a function of σw^2,σu^2  and θ.
+
+$$E(x_t)=0$$
+$$V(x_t)=\sigma^2$$
+$$\gamma(0)=cov(x_{t+h},x_t) = var(x_t)= \sigma^2_w $$ 
+0 other wise
+
+$$E(y_t)=E(w_t)-\theta E(w_{t-1}) + E(u_t))=0$$
+
+\begin {align}
+
+for h=0
+cov(y_t,y_t)= cov(w_t-\theta w_{t-1}+u_t,w_t-\theta w_{t-1}+u_t)
+&=cov(w_t,w_t)+\theta^2cov(w_{t-1},w_{t-1})+cov(u_t,u_t)
+&=\sigma^2_w+\theta^2\sigma^2_w+\sigma^2_u
+&=\sigma^2_w(1+\theta^2)+\sigma^2_u
+
+for h=1
+cov(y_{t+1},y_t)= cov(w_{t+1}-\theta w_{t}+u_{t+1},w_t-theta w_{t-1}+u_t)
+&=-\theta cov(w_t,w_t)
+&=-\theta\sigma^2_w
+
+for h=-1
+cov(y_{t-1},y_t)= cov(w_{t-1}-\theta w_{t-2}+u_{t-1},w_t-\theta w_{t-1}+u_t)
+&=-\theta cov(w_{t-1},w_{t-1})
+&=-\theta\sigma^2_w
+
+for h=2
+cov(y_{t+2},y_t)= cov(w_{t+2}-\theta w_{t+1}+u_{t+2},w_t-theta w_{t-1}+u_t)
+&=0
+
+for h=-2
+cov(y_{t-2},y_t)= cov(w_{t-2}-\theta w_{t-3}+u_{t-2},w_t-theta w_{t-1}+u_t)
+&=0
+
+\gamma(h)=0  |h|\geq 2
+
+\end{align}
+
+ACF
+
+$$\rho\frac{\gamma(s,t)}{\sqrt{\gamma(t,t)\gamma(s,s)}}$$
+
+\begin{align}
+
+\rho(0)_y = \frac{\gamma(0)}{\gamma(0)}\\
+&= \frac{\sigma^2_w(1+\theta^2)+\sigma^2_u}{\sigma^2_w(1+\theta^2)+\sigma^2_u}=1\\
+
+\rho(\pm1)_y = \frac{\gamma(\pm1)}{\gamma(0)}\\
+&= \frac{-\theta\sigma^2_w}{\sigma^2_w(1+\theta^2)+\sigma^2_u}\\
+
+\rho(\pm2)_y = \frac{\gamma(\pm2)}{\gamma(0)}\\
+&=\frac{0}{\sigma^2_w(1+\theta^2)+\sigma^2_u}\\
+&=0\\
+
+0 if |h|\geq 2\\
+
+\end{align}
+
+b) Determine the CCF, ρxy(h) relationg xt and yt.
+
+\begin{align}
+
+\gamma(0)_{xy} = cov(x_t,y_t)\\
+&=cov(w_t,w_t-\theta w_{t-1} + u_t)\\
+&=cov(w_t,w_t)\\
+&=\sigma^2_w\\
+
+\gamma(1)_{xy} = cov(x_t+1,y_t)\\
+&=cov(w_{t+1},w_t-\theta w_{t-1} + u_t)\\
+&=0\\
+
+\gamma(-1)_{xy} = cov(x_t-1,y_t)\\
+&=cov(w_{t-1},w_t-\theta w_{t-1} + u_t)\\
+&=\theta cov(w_{t-1},w_{t-1})\\
+&=\theta\sigma^2_w\\
+
+0 other wise\\
+
+\end{align}
+
+CCF
+
+$$\rho_{xy}(h)=\frac{\gamma_{xy}(h)}{\sqrt{\gamma_x(h)\gamma_y(h)}}$$
+
+\begin{align}
+
+h = 0\\
+
+\rho_{xy}(0)= \frac{\sigma^2_w}{\sqrt{(\sigma^2_w) ((\sigma^2_w)(1+\theta^2)+\sigma^2_u)}}\\
+
+&=\frac{\sigma_w}{\sqrt{\sigma^2_w(1+\theta^2)+\sigma^2_u}}\\
+
+h = -1\\
+
+\rho_{xy}(-1)=\frac{-\theta\sigma^2_w}{\sqrt{\sigma^2_w(1+\theta^2)+\sigma^2_u}}\\
+&=\frac{(-\theta)\sigma_w}{\sqrt{\sigma^2_w(1+\theta^2)+\sigma^2_u}}\\
+
+0 other wise\\
+
+\end{align}
+
+
+
+
+
+ 2.9 Let wt, for t=0,+-1,+-2,... be a normal white noise process, and consider the series     xt = wtwt-1,
+ 
+ Determine the mean and autocovariance function of xt, and state wheter it is stationary.
+ 
+$$E(x_t)=E(w_t)E(w_{t-1})=0$$ for all t
+\begin{align} 
+cov(x_t+h,x_t)= cov(w_{t+h}w_{t+h-1},w_tw_{t-1})\\
+
+for h=0\\
+
+cov(w_t,w_t)cov(w_{t-1},w_{t-1}) \\
+&=\sigma^2\sigma^2\\
+&=\sigma^4_w\\
+
+0 other wise
+
+\end{align}
+
+Series is stationary since it's mean is constant and does not depend on t and its covariance does not depend on t too.
+
+
+
+

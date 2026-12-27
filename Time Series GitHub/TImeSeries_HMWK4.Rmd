@@ -1,0 +1,138 @@
+---
+title: "Time series hmk 4"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-09-27"
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+
+
+3.6 The glacial varve record plotted in Fig. 2.7 exhibits some nonstationarity that can be improved by transforming to logarithms and some additional nonstationarity that can be corrected by differencing the logarithms.
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+
+(a) Argue that the glacial varves series, say $$x_t$$, exhibits heteroscedasticity by computing the sample variance over the first half and the second half of the data.
+
+
+```{r}
+
+library("astsa")
+n <- length(varve)
+first_half_var <- var(varve[1:(n/2)])
+
+second_half_var <- var(varve[((n+2)/2):n])
+
+#layout(matrix(1:4,2), widths=c(2.1,1))
+#par(mgp=c(1.6,.6,0), mar=c(2,2,.5,0)+.5)
+#tsplot(varve, main="", ylab="", col=4, margin=0)
+#mtext("varve",side=3,line=.5, cex=1.2, font=2, adj=0)
+#tsplot(log(varve), main="", ylab="", col=4, margin=0)
+#mtext("log(varve)", side=3, line=.5, cex=1.2, font=2, adj=0)
+```
+```{r}
+print(paste("variance of first half is=" ,first_half_var))
+print(paste("variance of second half is=" ,second_half_var))
+```
+
+
+
+According to the result there is heteroskedasticity, the variance of the first half of the data is different from the variance of the second half.
+
+
+Argue that the transformation$$y_t = log x_t$$stabilizes the variance over the series.
+```{r}
+lvarve <- log(varve)
+n = length(lvarve)
+first_half_lvar <- var(lvarve[1:(n/2)])
+print(paste("variance of log first half is=" ,first_half_lvar))
+second_half_lvar <- var(lvarve[((n+2)/2):n])
+print(paste("variance of log second is=" ,second_half_lvar))
+
+```
+Even though there is still a difference between the variance of the first half of de data and the second half.  THe log transformation reduces significantly that difference.
+
+Plot the histograms of $$x_t and y_t$$ to see whether the approximation to normality is improved by transforming the data.
+
+```{r}
+hist(varve)
+hist(log(varve))
+```
+
+The histograms show how the approximation to normality is improved by the log transformation of the data.
+
+(b) Plot the series $$y_t$$. Do any time intervals, of the order 100 years, exist where one can observe behavior comparable to that observed in the global temperature records in Fig. 1.2?
+
+```{r}
+tsplot(log(varve), main="", ylab="", col=4, margin=0)
+mtext("log(varve)", side=3, line=.5, cex=1.2, font=2, adj=0)
+```
+
+As the plot in figure 1.2 the log_varve plot seems to have white noise.  And from period 0 to 200 there seems to be a decreasing trend that changes to an increasing trend from period 200 to 400 and then becomes a decreasing trend from period 400 to 600, it would be interesting to see if this is a cycle behavior but we will need more data.
+
+
+(c) Examine the sample ACF of $$y_t$$ and comment.
+
+```{r}
+acf(lvarve, lag.max = 634)
+acf(lvarve)
+
+
+```
+
+From the plot we can observe a strong positive correlation from lag zero to lag 120 and a strong negative correlation from lag 120 to 340 and then almost no correlation from lag 340 to lag 634.
+
+(d) Compute the difference $$u_t = y_t − y_{t−1}$$, examine its time plot and sample ACF,and argue that differencing the logged varve data produces a reasonably stationary series. Can you think of a practical interpretation for $$u_t$$? Hint: Recall Footnote 2.
+
+```{r}
+diff_log_varve<-(diff(log(varve)))
+plot(diff_log_varve)
+acf(diff_log_varve)
+acf(diff_log_varve, lag.max = 634)
+```
+
+Differentiating the log of the varve data eliminates the trend so the mean is constant around zero independent of the time. And the correlation plot shows almost not significant correlation among the values. There are also no patterns that migh suggest dependency on time.  Both plots suggest that the difference of the log valve data is stationary.
+
+A practical interpretation is as a percentange change. An application would be the percentage change in the returns of the DJIA.
+
+3.8 In Section 3.3 we saw that the EL Niño/La Niña cycle was approximately 4 years.  To investigate whether there is a strong 4-year cycle, compare a sinusoidal (one cycle every four years) fit to the Southern Oscillation Index to a lowess fit (as in Example 3.18).  In the sinusoidal fit, include a term for the trend.  Discuss the results.
+
+```{r}
+trnd = time(soi)
+C4 = cos(2*pi*trnd/4)
+S4 = sin(2*pi*trnd/4)
+fit <- lm(soi~0 + C4 + S4)
+xhat = ts(fitted(fit), freq = 12, start = 1950)
+tsplot(soi, col=rgb(0.5, 0.6,0.85, 0.9))
+lines(lowess(soi, f=0.05), lwd=2, col=4)   #El niño cycle
+lines(xhat, lwd=2, col=3)
+
+## Trend with CIs using loess--##
+#lo = predict(loess(soi~time(soi)), se=TRUE)
+#trnd= ts(lo$fit, start=1950, freq=12)  #put back ts attributes
+#lines(trnd, col=6, lwd=2)
+#L= trnd -qt(0.975, lo$df)*lo$se
+#U= trnd + qt(0.975, lo$df)*lo$se
+#xx=c(time(soi), rev(time(soi)))
+#yy= c(L, rev(U))
+#polygon(xx,yy, border=8, col=gray(0.6, alpha=0.4))
+```
+Comparing the sinusoidal fit plot to the lowess fit of example 3.18 we can observe there is a strong 4 year cycle in the data and on the lowess fit as well. 
+

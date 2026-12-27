@@ -1,0 +1,331 @@
+---
+title: "Homework 5"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-10-05"
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb,tinytex}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+ 
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: true
+    fig_caption: true
+    latex_engine: pdflatex
+    number_sections: true
+    toc: true
+    toc_depth: 4
+---
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+Consider the following two models:
+
+(i) $x_t$ = .80$x_{t−1}$ − .15$x_{t−2}$ + $w_t$ − .30$w_{t−1}$.
+(ii) $x_t$ = $x_{t−1}$ − .50$x_{t−2}$ + $w_t$ − $w_{t−1}$
+
+a) Using example 4.1 as a guide, check the models for parameter redundancy.  If a model has redundancy, find the reduced form of the model.
+
+```{r}
+AR = c(1, -.8, .15)
+polyroot(AR)
+MA = c(1, .3)
+polyroot(MA)
+
+```
+```{r}
+AR = c(1, -1, .5)
+polyroot(AR)
+MA = c(1, -1)
+polyroot(MA)
+
+```
+
+(i)  $(1 -0.8B + .15B^2)x_t = (1 - .30B)w_t$
+
+     $(1-.3B)(1-.5B)x_t=(1-.30B)w_t$
+     
+     $x_t= 0.5x_{t-1}+w_t$
+     
+   
+(ii) $(1 - B +.5B^2)x_t=(1-B)w_t$
+
+     There is no redundancy
+  
+
+
+
+b) A way to tell if an ARMA model is causal is to examine the roots of AR term φ(B) to see if there are no roots less than or equal to one in magnitude.  Likewise, to determine invertibility of a model, the roots of the MA term θ(B) must not be less than or equal to one in magnitude.  Use example 4.11 as a guide to determine if the reduced (if appropriate) models (i) and (ii), are causal and/or invertible.
+
+(i) $x_t = 0.5x_{t-1} + w_t$
+```{r}
+AR = c(1, -.5)
+Mod(polyroot(AR))
+MA = c(1)
+Mod(polyroot(MA))
+
+```
+
+The root of  model i, which is AR(1) model, is greater than 1 then the model is causal but the root for the MA part is 0 then the model is not invertible.
+
+
+```{r}
+AR = c(1, -1, .5)
+Mod(polyroot(AR))
+MA = c(1, -1)
+polyroot(MA)
+
+```
+The root of  model ii, is greater than 1for AR then the model is causal but the root for the MA part is 1 so the model is not invertible.
+
+
+
+c) In example 4.3 and example 4.12, we used ARMAtoMA and ARMAtoAr to exhibit some of the coefficients of the causal [MA($\infty$)] and ivertible [AR($\infty$)] representations of a model.  If the model is in fact causal or invertible, the coefficients must converge to zero fast.  For each of the reduced (if appropriate) models (i) and (ii), find the first 50 coefficients and comment.
+
+```{r}
+library(astsa)
+round(ARMAtoMA(ar=.5, ma=0, 50), 3)
+round(ARMAtoAR(ar=.5, ma=0, 50), 3)
+
+```
+This means that model i is in fact causal and invertible since the coefficients converge to zero in both cases.
+
+
+```{r}
+library(astsa)
+round(ARMAtoMA(ar=c(1,-.5), ma=-1, 50), 3)
+round(ARMAtoAR(ar=c(1,-.5), ma=1, 50), 3)
+
+```
+The coefficient confirms our findings of part b.  Model ii is causal but not invertible.
+
+
+4.4 
+a) Compare the theoretical ACF and PACF of an ARMA(1,1), and ARMA(1,0) and and ARMA(0,1) series by plotting the ACFs and PACFs of the three series for φ=0.6, θ=0.9. Comment on the capability of the ACF and PACF to determine the order of the models.
+
+```{r}
+
+ACF = ARMAacf(ar=0.6, ma=0.9,10)
+PACF = ARMAacf(ar=0.6, ma=0.9, pacf=TRUE,10)
+#par(mfrow=c(1,2))
+plot(ACF, type="h",main = "ARMA 1,1", xlab="lag", ylim=c(-.8,1),panel.first = grid()); abline(h=0)
+plot(PACF, type="h",main = "ARMA 1,1", xlab="lag", ylim=c(-.8,1), panel.first = grid()); abline(h=0)
+```
+```{r}
+
+ACF = ARMAacf(ar=0.6, ma=0,10)
+PACF = ARMAacf(ar=0.6, ma=0, pacf=TRUE,5)
+#par(mfrow=c(1,2))
+plot(ACF, type="h",main = "ARMA 1,0", xlab="lag", ylim=c(-.8,1),panel.first = grid()); abline(h=0)
+plot(PACF, type="h",main = "ARMA 1,0", xlab="lag", ylim=c(-.8,1), panel.first = grid()); abline(h=0)
+```
+
+```{r}
+
+ACF = ARMAacf(ar=0, ma=0.9,10)
+PACF = ARMAacf(ar=0, ma=0.9, pacf=TRUE,10)
+#par(mfrow=c(1,2))
+plot(ACF, type="h",main = "ARMA 0,1", xlab="lag", ylim=c(-.8,1),panel.first = grid()); abline(h=0)
+plot(PACF, type="h",main = "ARMA 0,1", xlab="lag", ylim=c(-.8,1), panel.first = grid()); abline(h=0)
+```
+
+
+
+As stated in table 4.1 if both plots ACF and PACF tail off it is an ARMA model, just like the first two plots that tail off for the model ARMA(1,1), in the second case ARMA (1,0) the ACF plot tails off and the PACF plot cuts off at lag 1 which means it is an AR(1) model.  And finally we can observe in the last two pair of plots ARMA(0,1) that the ACF plots cuts off at lag 1 and the pACF plot tails off, indicating it is a MA(1) model.
+
+b) Use arima.sim to generate n=100 observations from each of the three models discussed in (a).  Compute the sample ACFs and PACFs for each model and compare it to the theoretical values.  How do the results compare with the general results given in Table 4.1?
+```{r}
+ARMA11 <- arima.sim(list(order=c(1,0,1),ar=.6,ma=.9),n=100)
+ARMA01 <- arima.sim(list(order=c(0,0,1),ma=.9),n=100)
+ARMA10 <- arima.sim(list(order=c(1,0,0),ar=.6),n=100)
+
+ARMA11.acf <- acf(ARMA11,plot=F)
+ARMA01.acf <- acf(ARMA01,plot=F)
+ARMA10.acf <- acf(ARMA10,plot=F)
+
+acf.11 <- ARMAacf(ar=.6,ma=.9,lag.max=20)
+acf.01 <- ARMAacf(ma=.9,lag.max=20)
+acf.10 <- ARMAacf(ar=.6,lag.max=20)
+
+```
+
+```{r}
+#ARMA (1,1)
+plot(ARMA11.acf)
+lines(ARMA11.acf$lag,acf.11)
+ARMA11.pacf <- pacf(ARMA11,plot=TRUE)
+#acf2(ARMA11, )
+```
+
+Samplple ACF AMRA(1,1)
+```{r}
+acf2(ARMA11, plot = F)
+```
+ Theoretical ARMA(1,1) ACF
+ 
+ $\rho(h)=\frac{γ(h)}{γ(0)}=\phi^h$,          $h\ge1$
+  
+ h= 0     1
+ 
+ h= 1     0.6
+ 
+ h= 2     0.36
+ 
+ h= 3     0.216
+ 
+ h= 4     0.1296
+ 
+ h= 5     0.07776
+ 
+ h= 6     0.04665
+ 
+ h= 7     0.0.0279...etc
+ 
+
+
+Theoretifcal PACF ARMA(1,1)
+
+$\phi_{hh}=-\frac{(-\theta^h)(1-\theta^2)}{1-\theta^{2(h+1)}}, h\ge1$
+
+h=0        1
+
+h=1        0.4972
+
+h=2        -0.3285
+
+h=3       0.2432  
+
+h=4       -.1885
+
+h=5       .1563.....etc
+
+
+```{r}
+plot(ARMA01.acf)
+lines(ARMA01.acf$lag,acf.01)
+ARMA01.pacf <- pacf(ARMA01,plot=TRUE)
+```
+Samplple ACF AMRA(0,1)
+```{r}
+acf2(ARMA01, plot = F)
+```
+ Theoretical ARMA(0,1) ACF
+ 
+ $\rho_1=\frac{\theta_1}{(1+\theta^2_1)}$
+ 
+ h=0     1
+ 
+ h=1     0.4972376
+ 
+ $h\ge2=0$
+ 
+
+Theoretifcal PACF ARMA(0,1)
+
+
+$\phi_{hh}=-\frac{(-\theta^h)(1-\theta^2)}{1-\theta^{2(h+1)}}, h\ge1$
+
+h=0        1
+
+h=1        0.4972
+
+h=2        -0.3285
+
+h=3       0.2432  
+
+h=4       -.1885
+
+h=5       .1563.....etc
+
+```{r}
+plot(ARMA10.acf)
+lines(ARMA10.acf$lag,acf.10)
+ARMA10.pacf <- pacf(ARMA10,plot=TRUE)
+
+```
+
+Samplple ACF AMRA(1,0)
+```{r}
+acf2(ARMA10, plot = F)
+```
+ Theoretical ARMA(1,0) ACF
+ 
+  $\rho(h)=\frac{γ(h)}{γ(0)}=\phi^h$,          $h\ge1$
+ h= 0     1
+ 
+ h= 1     0.6
+ 
+ h= 2     0.36
+ 
+ h= 3     0.216
+ 
+ h= 4     0.1296
+ 
+ h= 5     0.07776
+ 
+ h= 6     0.04665
+ 
+ h= 7     0.0.0279...etc
+ 
+
+Theoretifcal PACF ARMA(1,0)
+
+
+
+c) Repeat(b) but with n=500. Comment.
+
+```{r}
+ARMA11 <- arima.sim(list(order=c(1,0,1), ar=.6,ma=.9),n=500)
+ARMA01 <- arima.sim(list(order=c(0,0,1),ma=.9),n=500)
+ARMA10 <- arima.sim(list(order=c(1,0,0),ar=.6),n=500)
+
+acf2(ARMA11,plot=TRUE)
+acf2(ARMA01,plot=TRUE)
+acf2(ARMA10,plot=TRUE)
+
+
+```
+
+4.5
+Let $c_t$ be the cardiovascular mortality series (cmort) discussed in Example 3.5 and let $x_t$ = $\nabla$ $c_t$ be the differenced data.
+
+a) Plot $x_t$ and compare it to the actual data plotted in Figure 3.2. Why does differencing seem reasonable in this case?
+```{r}
+xt= diff(cmort)
+tsplot(xt, main="Differenced Cardiovascular Mortality",col="steel blue",ylab = "")
+```
+
+Differentiating the series improves the time series, because it addresses the seasonality of the regular series.
+
+
+b)Calculate and plot the sample ACF and PACF of $x_t$ and using Table 4.1, argue that an AR(1) is appropriate for $x_t$
+
+```{r}
+acf2(xt, max.lag = 5)
+
+```
+On the ACF plot we can observe that the plot tails off, while the PACF plot cuts off at lag 1.  Then, an AR(1) model is appropriate for these series.
+
+c)Fit an AR(1) to $x_t$ using maximum likelihood (basically unconditional least squares) as in section 4.3.  The easiest way to do this is to use sarima from astsa. 
+
+```{r}
+#acf(rec,48)
+#(regr = ar.ols(rec, order=1, demean=FALSE, intercept = TRUE))
+sarima(xt,p=1,d=0,q=0,no.constant = TRUE)
+```
+Comment on the significance of the regression parameter estimates of the model.  What is the estimate of the white noise variance?
+
+The coefficient is -0.5 with a p-value of zero, which means it is significant. The estimate of the white noise variance is 33.81 and the Standard Error 0.0383
+
+
+d) Examine the residuals and comment on whether or not you think the residuals are white.
+
+
+Based on the QQ plot and the series plot I think the residuals are white noise with a normal distribution.
+

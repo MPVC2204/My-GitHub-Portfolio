@@ -1,0 +1,127 @@
+---
+title: "Homework 6"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-10-09"
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb,tinytex}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+
+4.5 Let $c_t$ be the cardiovascular mortaility series (cmort) discussed in Example 3.5 and let $x_t=\nabla c_t$ be the differenced data.
+
+
+```{r}
+library(astsa)
+xt= diff(cmort)
+#tsplot(xt, main="Differenced Cardiovascular Mortality",col="steel blue",ylab = "")
+```
+
+
+
+e) Assuming the fitted model is the true model, find the forecast over a four week horizon.  $x_{n+m}^n$, for m= 1,2,3,4 and corresponding 95% prediction intervals; n=508 here.  The easiest way to do this is to use sarima.for from astsa.
+
+```{r}
+
+sarima.for(xt,n.ahead = 4,1,0,0)
+```
+
+
+f) Show how the values obtained in part e, were calculated.
+
+$x_{512}^{508}= (-0.5064)^4x_{508}$
+
+g) What is the one-step -ahead forecast of the actual value of cardiovascular mortality i.e., what is $c_{n+1}^n$?
+
+$x_{509}^{508}=-0.5064x_n$
+
+```{r}
+sarima.for(xt,n.ahead = 1,1,0,0)
+```
+
+
+4.6  For Ar(1) model, determine the general form of the m-step -ahead forecast $x_{n+m}^n$ and show
+
+$E[(x_{n+m}-x_{n+m}^n)^2]$ = $\sigma_w^2$ $\frac{1-\phi^{2m}}{1-\phi^2}$
+
+
+\begin{align}
+E[(x_{n+m}-x_{n+m}^n)^2]= E(\phi x_{n+m-1}+w_{n+m}-\phi^m x_n)\\
+&= E[w_{n+m}+\phi(x_{n+m-1}-x_n)]\\
+&= E[w_{n+m}+\phi^2 w_{n+m-1}-\phi(x_{n+m-2}-\phi^{m-2} x_n)]...\\
+&=\sigma_w^2(1+\phi^2+...+\phi^{2(m-1)})\\  
+
+ Finite\ Geometric\ series\ a=1\ r=\phi^2\\
+
+there\ for:\ E[(x_{n+m} - x_{n+m}^n)^2] = \sigma_w^2 \frac{1-\phi^{2m}}{1-\phi^2}
+\end{align}
+
+
+
+4.8  Generate 10 realizations of the length n=200 each of an ARMA(1,1) process with $\phi=0.9$, $\theta = 0.5$ and $\sigma^2=1$.  Find the MLEs of the threee parameters in each case and compare the estimators to the true values.
+```{r}
+c() -> phi -> theta -> sigma2
+for(i in 1:10){
+  x = arima.sim(n=200, list(ar = 0.9, ma = 0.5))
+  fit = arima(x, order=c(1,0,1))
+  phi[i]=fit$coef[1]; theta[i]=fit$coef[2]; sigma2[i]=fit$sigma2
+}
+cbind("phi"=phi, "theta"=theta, "sigma2"=sigma2)
+```
+
+The values of the estimators of $\phi$ fluctuate above an below the true value of phi which is 0.9, the lowest estimator of phi is 0.8445 and the highest is 0.9203.
+
+In a similar manner the estimators of theta are close to the real value of $\theta$ which is 0.5.  The lowest estimator of theta is 0.3894 and the highest is 0.5783.
+
+The real value of $\sigma^2$ is 1.  The lowest estimator is 0.8890 and the highest estimator is 1.3179.
+
+
+
+4.9  Using Example 4.26 as your guide, find the Gauss-Newton procedure for estimating the autoregressive parameter, $\phi$, from the AR(1) model $x_t=\phi x_{t-1}+w_t$, given data $x_1,...,x_n$.  Does this procedure produce the unconditional or the conditional estimator?
+
+AR(1)    $x_t=\phi x_{t-1}+ w_t$\\
+$w_t(\phi)=x_t - \phi x_{t-1}\   t=1,2...,n$
+
+condition on $x_0(\phi)=0$\\
+
+Taylor polynomial\\
+$\sum_n^\inf \frac{f^{(n)} a}{n!} (x-a)^n$
+$f(x)=x_t-\phi x_{t-1}\      f(x_0)=-\phi x_[t-1]$\
+$f'(x)= -x{t-1}\             f'(x_0)=0$\
+
+$z_t(\phi) = -\frac{\partial w_t(\phi)}{\partial{\phi}}= x_{t-1}$\
+ 
+min\$$S_c(\phi) = \sum_{t=1}^{n} w_t^2(\phi) \approx \sum_{t=1}^n [w_t(\phi_0)-(\phi-\phi_0)z_t(\phi_0)]^2$ \
+
+$$z_t(\phi) = w_{t-1}(\phi) - \phi z_{t-1}(\phi),\ t=1,...,n\
+and\ z_0(\phi)=0$$\
+
+$$Q(\phi) = \sum_{t=1}^n[x_t(\phi_0)-(\phi-\phi_0) z_t(\phi_0)]^2$$\
+
+The problem is now simple linear regression ($y_t = \beta z_t)+ \epsilon_t$)\\
+
+$\hat {\phi} = \phi_0 + \frac{\sum_{t=1}^n z_t(\phi_0) x_t(\phi_0)}{\sum_{t=1}^n z_t^2(\phi_0)}$\
+
+Consequently the Gauss-Newton procedure in this case is, on iteration j+1, set
+
+$\phi_{j+1} = \phi_j + \frac{\sum_{t=1}^n z_t(\phi_j) x_t(\phi_j)}{\sum_{t=1}^n z_t^2(\phi_j)}\ j=0,1,2...$\
+
+
+

@@ -1,0 +1,380 @@
+---
+title: "HMWK 8"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-11-01"
+output:
+  html_document: default
+  pdf_document: default
+---
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+library(xts)
+library(zoo)
+library(astsa)
+
+```
+
+5.4
+Fit an ARIMA (p,d,q)model to gtemp_land, the land-based global temperature data, performing all o f the necessary diagnostics; include a model choice analysis.  After deciding on an appropriate model, forecast (with limits) the next 10 years.  Comment.
+
+```{r}
+tsplot(gtemp_land, col = 4, main = "Land-based global temperature")
+```
+Since the series have a trend the first step will be to differenciate to remove the trend.
+
+```{r}
+tsplot(diff(gtemp_land), col = 4, main = "Land-based global temperature differenciated")
+```
+
+Differenciating the series removed the trend.  The series now look like white noise with no pattern and a constant variance.
+```{r}
+Gtemp_land_diff <- diff(gtemp_land) 
+acf2(Gtemp_land_diff, max.lag = 15)
+```
+
+According to the ACF and PACF plots an ARIMA(1,1,0) or ARIMA(3,1,0) might be a good fit since the ACF seems to tail off and the PACF seems to cut off at lag 3.
+
+I will start fitting the simplest model ARIMA(1,1,0) with a constant since the means seems to be different than zero and see how the model behaves.
+
+```{r}
+sarima(gtemp_land, 1,1,0, col=4)
+
+```
+
+The ACF and the QQ-plot of the residuals of the model look good, but the Ljung-BOx statistics indicates autocorrelation and lack of fit of the model. The constant in the model is not significant.
+
+```{r}
+sarima(gtemp_land, 3,1,0,col=4)
+```
+The model:
+$\hat {x}_t = 0.0136_{0.0064}  - 0.5729_{0.0796} x_{t-1} - 0.3295_{0.0797} x_{t-2} + \omega_t$
+
+According to the p-values of the coefficients, all coefficients are significant.   The ACF plot of the residuals and QQ-plot improved.  And the Ljung-BOx plot looks much better and shows no correlation and goodnes of fit. The AIC=-0.5982439, AICc=-0.5961579 and BIC=-0.4936779 are smaller in the ARIMA(3,1,0) model than in the ARIMA(1,1,0), AIC=-0.4646453, AICc=-0.4640286, BIC= -0.4019058.
+
+```{r}
+round(ARMAtoMA(ar = c(-.5729,-.3835),ma=0,20),2)
+```
+The causal form of the model looks like:
+
+$x_t = \omega_t - 0.57 \omega_{t-1} - 0.06 \omega_{t-2} + 0.25 \omega_{t-3} - 0.12 \omega_{t-4} - 0.03 \omega_{t-5} + 0.06 \omega_{t-6} - 0.03 \omega{t-7} - 0.01 \omega_{t-8} + 0.02 \omega_{t-9} - 0.01 \omega_{t-10}
+
+
+
+I will use the ARIMA(3,1,0) model for forecasting.
+
+```{r}
+sarima.for(gtemp_land, n.ahead = 10, p = 3, d = 1, q = 0)
+abline(v = 2017, lty = 1, col = 4)
+lines(gtemp_land, col =4)
+
+```
+
+
+5.6
+One of the series collected along with particulates, temperature, and mortality described in Example 3.5 is the sulfur dioxide series, so2.  Fit an ARIMA(p,d,q) model to the data, performing all of the necessary diagnostics.  After deciding on an appropriate model, forecast the data into the future four time periods ahead (about one month) and calculate 95% prediction intervals for each of the four forecasts.  Comment.
+
+```{r}
+tsplot(so2,col = 4, main = "Sulfur dioxide from the LA pollution study")
+```
+The time series have a descendent trend, so I will differenciate to eliminate the trend.
+
+```{r}
+so2_diff <- diff(so2)
+tsplot(so2_diff, col = 4, main = "Sulfur dioxide differenciated")
+```
+The trend has disapeared.  The mean of and seasonality in the series is very close to zero -.0035.  But there is heteroskedasticity in the series. I will try the log transformation and see if this helps with the variance of the series.
+
+```{r}
+so2_log <- log(so2)
+tsplot(diff(so2_log),col = 4, main = "Log of Sulfur dioxide differntiated")
+```
+I had to make the log transformation before differentiating, but taking the log and then differentiating the series removed the trend and helped achive homoskedasticity.
+
+```{r}
+
+acf2(diff(so2_log))
+```
+The ACF plot seems to cut off at lag 2 while the PACF plot tails off.  I will try to fit a ARIMA(0,1,1) and ARIMA(0,1,2) models with and with out constant, since the mean is very close to zero, and analyze them.
+
+```{r}
+sarima(so2_log,0,1,1, no.constant = TRUE, col = 4)
+```
+```{r}
+sarima(so2_log,0,1,2, no.constant = TRUE, col=4)
+```
+
+```{r}
+sarima(so2_log,1,1,2, no.constant = TRUE,col=4)
+```
+
+I fitted and ARIMA (1,1,2)  with no constant model since the ACF do have values that go outside the C.I. lines by little, but this is still an indication that the ACF plot is tailing off.  And since we established before that the PACF plot is tailing off. I tried first simplier models MA(1) and MA(2) with no constant since the mean of the series is close to zero and the constant coefficient was not significant in the models. The models did not perform well. The ARIMA (1,1,2) model in the contrary, seems like a good fit.  The coefficient ma1 is not significant, I will check for redundancy next.  But the ACF plot, the QQ plot and the Ljung-Box plot indicate a good fit with almost normal distribution of the residuals.
+
+
+```{r}
+AR = c(1,.8191)
+polyroot(AR)
+MA = c(1,-.0607,-.6201)
+polyroot(MA)
+```
+
+
+R indicates redundancy after removing the redundancy I end up with a ARIMA(0,1,1) model $x_t= w_t - 0.8798w_{t-1}$ this model is similar to the first model I fitted.
+
+So I will try a seasonal model. First I will decompose the series to observe the trend and seasonality.
+
+```{r}
+decomp_so2 <- decompose(diff(so2_log))
+plot(decomp_so2, col = 4)
+
+```
+We can observe seasonality and a trend.  I will seasonal differentiate to remove the trend and the seasonality. 
+
+```{r}
+acf2(decomp_so2$seasonal)
+```
+This plot of the seasonal decomposition of the series suggest that the seasonal P,D,Q of the model might be 0,1,1.  According to the no seasonal analysis the model p,d,q might be as well 0,1,1.  But first it is a good idea to plot the series with the seasonal differenciation to see how it behaves.
+
+```{r}
+#so2_adj <- diff(so2_log) - decomp_so2$seasonal
+#tsplot(so2_adj, col = 4, main = "Log of Sulfur dioxide differntiated and  seasonal differenciated")
+```
+With the log transformation and the non seasonal and seasonal differentiation the time series seems to have a zero mean a constant variance and no pattern.  This indicates a seasonal model will be the best approach for this series.
+
+```{r}
+
+sarima(so2_log,0,1,1,P=0,D=1,Q=1,S=52, col = 4)
+
+```
+
+
+I would like to try the seasonal model with out the log transformation and the seasonal and no seasonal differentiation.
+
+```{r}
+sso2 <- diff(so2_diff,52)
+tsplot(sso2, col=4,main="Sulfur dioxide series differenciated and seasonal differenciated")
+mean(sso2)
+```
+
+
+We observe that the So2 series differentiated seasonaly and non seasonaly, show no trend, the mean is 0.002 and we can observe homoskedasticity in the plot. Besides it is simpler than a log transformation in the series.
+
+
+```{r}
+acf2(sso2)
+```
+In the ACF the non-seasonal lags cut off at lag 4, but as suggested in class it would be best to start with a simpler model.  So I will fit an ARMA(0,1,1) for the non seasonal part.  The non-seasonal differentiation will help to eliminate the trend of the series. I am using the so2 series not the log so2 series in this model in aras of simplification. We already plot the series with out the log, but seasonal and non-seasonal differentiated and we can observe there is no trend and no pattern.
+The ACF suggest a seasonal Q=1, since the seasonal lag cuts off at 1.
+
+The PACF of the non-seasonal lags seem to tail off and the seasonal lags seem to cut off at 3.
+
+The model to fit will be an ARIMA(0,1,1)(1,1,0)
+
+```{r}
+
+sarima(so2, 0,1,1, P=1,D=1,Q=0, S=52, col=4, no.constant = TRUE)
+```
+Now I will try ARIMA(0,1,1)(0,1,1)
+
+```{r}
+
+sarima(so2, 0,1,1, P=0,D=1,Q=1, S=52, col=4, no.constant = TRUE)
+```
+```{r}
+library(shiny)
+
+my_tbl <- tibble::tribble(
+            ~Model,  ~AIC, ~AIC_c,   ~BIC,
+  "(0,1,1)(0,1,1)",  2.83,   2.83, 2.8583,
+  "(0,1,1)(1,1,0)", 3.035,  3.035, 3.0625
+  )
+
+require(knitr)
+kable(my_tbl, digits = 3, row.names = FALSE, align = "c",
+              caption = NULL)
+
+
+```
+
+Comparing the two models the ARIMA(0,1,1)(0,1,1) and ARIMA(0,1,1)(1,1,0).
+In the model Arima(0,1,1)(1,1,0) both coefficients are significant while in the other model the seasonal coefficient sma1 is not significant. In both models the S.E are small, their values are less than one.
+The plots of the ARIMA(0,1,1)(0,1,1) behave better overall.  The acf are mostly between the C.I. And the QQ-plot are similar, both indicate normality. The tail departures from the line at both ends but remain within the C.I. The Ljung-Box plot of the p-values is pretty good in model ARIMA(0,1,1)(0,1,1), showing improvement after lag 75 while in the other model all the p-values fall bellow the line.
+
+
+
+Forecast the data into the future four time periods ahead (about one month) and calculate 95% prediction intervals for each of the four forecasts.  Comment.
+
+```{r}
+sarima.for(so2, n.ahead = 4, p = 0, d = 1, q = 1, P=0, D=1,Q=1,S=52,col=4)
+lines(so2, col =4)
+
+Mod_pred <-sarima.for(so2, n.ahead = 4, p = 0, d = 1, q = 1, P=0, D=1,Q=1,S=52,plot = FALSE)
+U_CI <- Mod_pred$pred+1.96*Mod_pred$se
+L_CI <- Mod_pred$pred-1.96*Mod_pred$se
+Pred <- Mod_pred$pred
+interval <- c(1:4)
+cbind(interval,Pred,U_CI,L_CI)
+
+```
+The values of our 4 predictions fall between the confident intervals.  And the plot of the predicted series vs the predictions points look very close. Which lead us to think that the model is a good fit.
+
+5.11
+Fit a seasonal ARIMA model of your choice to the U.S. Live Birth Series, birth.  Use the estimated model to forecast the next 12 months.
+
+```{r}
+decomp_birth<- decompose(birth)
+plot(decomp_birth, col=4)
+
+```
+
+The series has a trend and presents seasonality.
+
+To remove the pattern and the trend.I ll differentiate seasonally and non-seasonally the series.
+
+```{r}
+dbirth <- diff(birth)
+sdiff = diff(dbirth,12)
+tsplot(sdiff,col = 4,main = "U.S. Live Birth Series seasonally and non-seasonally diff")
+```
+```{r}
+acf2(sdiff)
+```
+
+It seems like the ACF cuts at non-seasonal lag 1 and at seasonal lag 1.
+The PACF tails off with respect to the non-seasonal lags and somehow in the seasonal lags.
+
+Based on this I will fit the ARIMA(0,1,1)(0,1,1) model.
+
+```{r}
+sarima(birth, 0,1,1,P=0,D=1,Q=1,S=12, col=4)
+```
+
+All the coefficients are significant.  The ACF is within the C.I. for most lags, the QQ-plot indicates normality in the residuals, but the Ljung-Box plot shows correlation.
+Fitting of the ARIMA (1,1,1)(1,1,1) Model.
+
+```{r}
+sarima(birth, 1,1,1,P=0,D=1,Q=1,S=12, col=4)
+```
+
+All the coefficients are significants in the model.The standard errors are small. THe ACF of most lags fall between the C.I. The QQ-plot shows normality, there is a little departure on both tails but falls within the C.I. area.  And the Ljung-Box plot, shows that most of the p-values are above $\alpha$.
+
+According to this we can conclude the model is a good fit.
+
+```{r}
+my_tbl <- tibble::tribble(
+            ~Model,  ~AIC, ~AIC_c,   ~BIC,
+  "(1,1,1)(0,1,1)",  6.7218,   6.722, 6.765,
+  "(0,1,1)(0,1,0)", 6.746,  6.746, 6.778
+  )
+
+require(knitr)
+kable(my_tbl, digits = 3, row.names = FALSE, align = "c",
+              caption = NULL)
+```
+
+
+Fore cast the next 12 months.
+
+
+```{r}
+
+sarima.for(birth, n.ahead = 12, p = 1, d = 1, q = 1, P=0, D=1,Q=1,S=52)
+lines(birth, col =4)
+
+```
+The plot shows the model is a good fit and the predictions seem reasonable.
+
+
+
+
+
+5.16
+In example 3.14 we fit the model 
+
+$R_t = \beta_0 + \beta_1 S_{t-6} + \beta_2 D_{t-6} + \beta_3 D_{t-6} S_{t-6} + \omega_t$.
+
+where $R_t$ is Recruitment, $S_t$ is SOI, and $D_t$ is a dummy variable that is 0 if $S_t < 0$ and 1 o.w.  However, residual analysis indicated that the residuals are not white noise.
+
+```{r}
+
+dummy = ifelse(soi<0, 0, 1)
+fish = as.zoo(ts.intersect(rec, soiL6=lag(soi, -6), dL6=lag(dummy,-6)))
+model<-fit <- lm(fish$rec ~ fish$soiL6*fish$dL6, na.action = NULL)
+summary(model)
+tsplot(time(fish), resid(fit), col = 4)
+```
+
+
+
+a) Plot the ACF aned PACF of the residuals and discuss why an AR(2) model might be appropriate.
+
+
+```{r}
+acf2(resid(fit))
+```
+
+
+An AR(2) model might be appropriate for this time series since the ACF of the residuals tails off and the PACF of the residuals cuts off at lag 2.
+
+
+
+b) Fit the dummy variable regression model assuming that the noise is correlated noise and compare your results to the results of Example 3.14 (compare the estimated parameters and the corresponding standard errors).
+
+```{r}
+sarima(fish$rec,2,0,0,xreg = cbind(fish$soiL6, fish$dL6, (fish$soiL6*fish$dL6)),col=4)
+```
+
+In the AR(2) model of the dummy variable, all the coefficient are significan while in example 3.14 the dL6(dummy variable) coeffcient is not significant. Also the standar errors in example 3.14 are much bigger, except for the intercept.  In the 3.14 example the intercept has a standard error of 2.865 and in the AR(2) model the intercept error is 4.1121.  The soiL6 coefficient has a S.E. of 2.22 in the AR(2) model and a S.E. of 7.401 in example 3.14.  The dL6 coefficient has a S.E. of 0.9535 and 3.711 in example 3.14 and finally the coefficient of soiL6:dL6 has a S.E. of 2.8311 and of 9.523 in example 3.14.  In example 3.14 we do not have the coefficients ar1 1.3624 and ar2 -.04703, but the intercept of the AR(2) model is 64.8028 vs 74.479 in example 3.14.  soiL6 coefficient in AR(2) model is 8.6671 vs -15.358 in example 3.14.  dL6 coefficient is -2.5945 vs -1.139 and soiL6:dL6 coefficient is -10.3092 vs -51.244 in example 3.14.  So the coefficient of soiL6 and soiL6:dL6 are smaller in example 3.14 than in the AR(2) model while the intercept and the coefficient dL6 are larger in the model of example 3.14.  Also the sign of soiL6 is negative in the model of example 3.14 and positive in the AR(2) model. It is the only coefficient with different signs in the two different models.
+The AIC and BIC of the AR(2) model are much smaller 7.3381 and 7.3385 vs 4031.322 and 4051.835.
+
+
+c) Now fit a seasonal model for the noise in the previous part.
+
+ACF shows seasonality.  The seasonal lags tail off in the ACF plot and cuts off at seasonal lag 2, I will fit a ARMA(2,0,0)(2,1,0) Model.
+
+
+```{r}
+#seasonal model (2,0,0),(2,0,0)
+sarima(fish$rec,2,0,0,P=2,D=1,Q=0,S=12,xreg = cbind(fish$soiL6, fish$dL6, (fish$soiL6*fish$dL6)), col=4)
+
+```
+
+
+```{r}
+#seasonal model (2,0,0),(1,0,0)
+sarima(fish$rec,2,0,0,P=1,D=0,Q=0,S=12,xreg = cbind(fish$soiL6, fish$dL6, (fish$soiL6*fish$dL6)),col=4)
+```
+
+```{r}
+my_tbl <- tibble::tribble(
+            ~Model,  ~AIC, ~AIC_c,   ~BIC,
+  "(2,0,0)(2,0,0)",  7.4617,   7.4623, 7.5366,
+  "(2,0,0)(1,0,0)", 7.3285,  7.3291, 7.4019
+  )
+
+require(knitr)
+kable(my_tbl, digits = 3, row.names = FALSE, align = "c",
+              caption = NULL)
+```
+
+
+The plots of this two models are pretty similar, the ACF shows few lags that go beyond the C.I., the model ARIMA(2,0,0)(2,0,0) shows a strong negative correlation at seasonal lag 3, because of that I prefer the ACF plot of the model ARIMA(2,0,0)(1,0,0).  BOth QQ-plots departure from the tails, but look acceptable.  And the Ljung-BOx plot p-values of both plots start falling bellow the line at lag 22.  I choose model ARIMA(2,0,0)(1,0,0), because it behaves similar to the other model, has better AIC,AIC_c and BIC values as shown in the table; and it is simpler.

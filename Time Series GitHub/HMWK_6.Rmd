@@ -1,0 +1,50 @@
+---
+title: "Homework 7"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-10-24"
+
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+
+
+
+4.10 
+
+In 4.39 we stated without proof that, for large n, the mean squared prediction error for ARMA(p,q) models is approximately (exact if q=0) $P_{n+m}^n= \sigma_w^2 \sum_{j=0}^{m-1} \psi_j^2$. To establish (4.39), write a future observation in terms of its causal representation $x_{n+m} = \sum_{j=0}^{\infty} \psi_j w_{m+n-j}$. Show that if an infinite history, {${x_n,x_{n-1},...,x_1,x_0,x_{-1},..}$}, is available, then
+
+$$x_{n+m}^n = \sum_{j=0}^\inf \psi_j \omega_{m+n-j} = \sum_{j=m}^\inf \psi_j \omega_{m+n-j}$$.
+
+
+5.1 
+
+For the logarithm of the glacial varve data, say, $x_t$, presented in Example 4.27, use the first 100 observations and calculate the EWMA, $x_{n+1}^n$, discussed in Example 5.5, for n=1,...,100, using $\lambda = .25, .50,\ and\ .75$, and plot the EWMAs and the data superimposed on each other.  Comment on the results.
+
+5.2 
+
+In example 5.6, we fit an ARIMA model to the quarterly GNP series.  Repeat the analysis for the US GDP series in gdp.  Discuss all aspects of the fit as specified in the points at the beginning of Section 5.2 from plotting the data to diagnostics and model choice.
+
+
+5.3 
+
+Crude oil prices in dollars per barrel are in oil.  Fit an ARIMA(p,d,q) model to the growth rate performing all necessary diagnostics.  COmment.

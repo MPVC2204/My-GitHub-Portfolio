@@ -1,0 +1,319 @@
+---
+title: "Homework 11 Time Series"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-12-04"
+output:
+  html_document: default
+  pdf_document: default
+---
+```{r global_options, include=TRUE, warning=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+library(xts)
+library(zoo)
+library(astsa)
+
+```
+
+
+
+7.1. Figure A.4 shows the biyearly smoothed(12-month moving average) number of sunspots from June 1749 to December 1978 with n=459 points that were taken twice per year; the data are contained in sunspotz.  With Example 7.4 as guide, perform a periodogram analysis identifying the predominant periods and obtain confidence intervals.  Interpret your findings.
+
+```{r}
+library (astsa)
+tsplot(sunspotz, col=4)
+mvspec(sunspotz, col=rgb(0.05,0.6,0.75), lwd=2, xlim=c(0,0.5))
+    rect(0,-1e5, 1/36, 1e5,density=NA, col=grey(.5,.2))
+     abline(v=1/72, lty=2, col=4)
+     mtext("1/72", side=1, line=0, at=0.015625, cex = 0.75)
+
+```
+
+Biannual smoothed (12-month moving average) number of sunspots from June 1749 to December 1978; n = 459. The "z" on the end is to distinguish this series from the one included with R (called sunspots).
+
+The x axis is labeled in fractions of a year.  There are two narrow-band peak at around $\omega=1/12$ fundamental frequency.  We can observe that the periodogram is dominated by the lowest possible frequency. This might be a sign that a trend may be present. To see the trend I will decompose the series.
+
+```{r}
+
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.5)  # Size of axis tick labels
+plot(decompose(sunspotz), col=4)
+paste("Mean of sunspotz series is:",mean(sunspotz))
+```
+
+
+At the end of the series we can observe a small increasing trend.  I will  differentiate the series to detrend it, and this will make n=458.
+
+```{r}
+
+x<- diff(sunspotz)
+periodogram = mvspec(x, col=rgb(0.05,0.6,0.75), lwd=2, xlim=c(0,0.5))
+rect(1/12,-1e5, 1/10, 1e5,density=NA, col=grey(.5,.2))
+     abline(v=1/11, lty=2, col=4)
+     abline(v=17/144, lty=2, col=4)
+     abline(v=11/60, lty=2, col=4)
+     mtext("1/11", side=1, line=0, at=0.0909, cex = 0.75)
+     
+periodogram$details
+
+```
+
+
+The frequency axis is labeled in years. And the observations are two per year. The function padded the series and plotted the periodogram with 240 points.
+The dominant fundamental frequency is at $\omega=1/10$ one cycle every 10 years with a spectrum of 3036.184. The next frequency is right bellow the dominant frequency, is at $\omega=1/11$ one cycle every 11 years with a spectrum of 2671.2524.And the lower frequencies are at $\omega \approx 1/8$ with a spectrum of 606.8887, $\omega\approx 1/5$ with a spectrum of 597.6925.
+
+
+```{r}
+CI <- function(data, conf.level = 0.95){
+df2 <- length(data)
+chilower <- qchisq((1 - conf.level)/2, df2)
+chiupper <- qchisq((1 - conf.level)/2, df2, lower.tail = FALSE)
+v = var(data)
+c(df2 * v/chiupper, df2 * v/chilower)
+}
+paste("CI", CI(x))
+
+```
+
+
+
+
+7.4.  Repeat Problem 7.1 using a nonparametric spectral estimation procedure.  In addition to discussing your findings in detail, comment on your choice of a spectral estimate with regard to smoothing and tapering.
+
+
+
+```{r}
+#Non-parametric model with out smoothing
+
+dft=fft(x/sqrt(458))  #DFT of data
+p=Mod(fft(x)/sqrt(458))^2 #periodogram
+f=0:229/458
+tsplot(f,p[1:230], col = 4, ylab = "Periodogram" )
+title("Raw periodogram of sunspotz series")
+```
+
+In the non-parametric periodogram we can observe that the peak is at 0.05, 1/20, every 10 years since the observations are taken biannually. The raw periodogram has not been padded.
+
+
+
+
+7.6  Often the periodicities in the sunspot series are investigated by fitting an auto regressive spectrum of sufficiently high order.  The main periodicity is often stated to be in the neighborhood of 11 years.  Fit an auto regressive spectral estimator to the sunspot data using a model selection method of your choice.  Compare the result with a conventional nonparametric spectral estimator found in Problem 7.4.
+
+```{r}
+
+sun_ar = spec.ar(x, plot=TRUE, log="no", col=4)
+
+#The latter's order is estimated using the Yule-Walker equtions, with order selected by AIC
+sun_np=spectrum(x, spans=c(3,3),plot=TRUE, log="no",col=4) #non-parametric
+plot(sun_ar$freq, sun_ar$spec, type= "l", log="y", ylab = "spectrum", xlab = "frequency", bty = "l", col=4)
+lines(sun_np$freq, sun_np$spec, lty =2, col=2)
+legend("topright", c("parametric","nonparametric"), lty = 1:2, bty = "n", col = c(4,2))
+ abline(v=1/11, lty=2, col=4)
+
+```
+
+
+The parametric model is smoother than the non parametric model.  The smoothing techinique used was the modified Daniell's filters m=1.  The taper used was 0.1.  And zero padding.  The peak is between the 10 and 11 year cycles.  And the p=14 in the autoregressive spectrum order. Choosen by minAIC criteria.
+
+```{r}
+(sun_ar = ar(x, order.max = 30)) 
+plot(1:30, sun_ar$aic[-1],type = "o", col=4)
+```
+
+
+
+
+
+
+
+7.9.  The periodic behavior of a time series induced by echoes can also be observed in the spectrum of the series; this fact can be seen from the results stated in Problem 6.8. Using the notation of that problem, suppose we observe $x_t = s_t + A S_{t-D} + n_t$, which implies the spectra satisfy $f_x(\omega)=[1+ A^2 + 2 A cos(2 \pi \omega D)] f_s(\omega) + f_n(\omega)$. 
+If the noise is negligible $(f_n (\omega) \approx 0)$ then $log f_x(\omega)$ is approximately the sum of a periodic component, $log[1 + A^2 + 2 A cos(2 \pi \omega D)]$, and $log f_s(\omega)$. Bogart et al (1962) proposed treating the detrended log spectrum as a pseudo time series and calculating its spectrum or cepstrum which should show a peak at quefrency corresponding to 1/D.  The cepstrum can be plotted as a function of quefrency, from wich the delaty D can be estimated.
+  For the speech series presented in speech, estimate the pitch period using cepstral analysisi as follows.
+  
+  a) Calculate and display the log-periodogram of the data.   Is the periodogram periodic, as predicted?
+  
+  
+```{r}
+tsplot(speech, col=4)
+
+#Log-periodogram
+sp.per= mvspec(speech, taper=0, col=4)
+x = log(sp.per$spec)
+x.sp = mvspec(x, spans = 5, col=4,main = "Log-periodogram")
+cbind(frequency=x.sp$freq,spectrum= x.sp$spec)
+
+```
+  
+  We can observe periodicity in the log-periodogram of the speech series.
+  
+  
+  b)Perform a cepstral (spectral) analysis on the detrended logged periodogram, and use the results to estimate the delay D.
+  
+  Main fundamental frequency at 0.001953 with spectrum 63.97517 at 512 observation point, low frequency at 0.103515625 with spectrum 42.67474 at around 10 Hz, then D=10, n=1020, time in seconds, 1 second 1000 points. 
+  
+
+
+  
+  
+7.11 Consider two processes
+
+\begin{center}$x_t = w_t$ and $y_t = \phi x_{t-D} + v_t$ \end{center}
+
+where $w_t$ and $v_t$ are independent white noise processes with common variance $\sigma^2$, $\phi$ is  a constant, and D is a fixed integer delay,
+
+a) Compute the coherency between $x_t$ and $y_t$.
+
+$$\rho_{xy}^2(\omega) = \frac{|f_{xy}(\omega)|^2} {f_{xx}(\omega) f_{yy}(\omega)}$$,
+
+\begin{align*}
+
+\gamma_{xy}(h)\\  
+
+&= E[(x_{t+h}-\mu_x)(y_t-\mu_y)]\\
+&= cov(x_{t+h},Y_t)\\
+&= cov(x_{t+h},\phi x_{t-D}+v_t)\\
+&= \phi \gamma_{xx}(h+D)\\
+&= \phi f_{xx}(\omega)
+
+\end{align*}
+
+$f_{xx} = var(X_t)= \sigma^2_{xx}$
+
+\begin{align*}
+
+\gamma_{yy}(h)\\ 
+&= cov(y_{t-D+h},y_{t-D})\\
+&= cov(\phi x_{t-D+h}+ v_{t-D+h}, \phi x_{t-D}+v_{t-D})\\
+&= \phi^2 \gamma_{xx}(h) + \sigma^2\\
+&= \phi^2 (f_{xx}(\omega) + \sigma^2)\\
+
+\end{align*}
+
+
+\begin{align*}
+
+\rho_{xy}^2(\omega)\\ 
+&= \frac{|\phi f_{xx}(\omega)|^2} {\sigma^2 (\phi^2 f_{xx}(\omega) + \sigma^2)}\\
+&=  \frac{|\phi \sigma^2|^2} {\sigma^2 (\phi^2 \sigma^2 + \sigma^2)} \\
+&= \frac{|\phi|^2} {(\phi^2  + 1)} \\
+
+\end{align*}
+
+
+b) Simulate n=1024 normal observations from $x_t$ and $y_t$ for $\phi=0.9$, $\sigma^2=1$, and D=0.  Then estimate and plot the coherency between the simulated series for the following values of L and comment:
+i) L=1, ii) l=3, iii) L=41, and iv) L=101
+
+```{r}
+
+# Set parameters
+ 
+n <- 1024
+D <- 0
+
+# Simulate time series
+wt <- rnorm(n)
+xt <- wt
+yt <- arima.sim(list(order = c(1,0,0), ar = .9), n = 1024) + rnorm(n)
+z <- ts.union(xt, yt)
+
+
+# Estimate and plot coherency for different values of L using mvspec
+L_values <- c(1, 3, 41, 101) 
+
+par(mfrow = c(2, 2))  # Set up a 2x2 grid for plots
+
+coh_est<- mvspec(z,taper=0, plot = FALSE)$coh
+
+plot(coh_est, type = "l", main = paste("Coherency (L =", 1, ")"), col=4)
+
+for (i in 2:4) {
+  
+  
+  L=L_values[i]
+ coh_est<- mvspec(z,taper=0, span = L, plot = FALSE)$coh
+
+  # Plot coherency
+  plot(coh_est,  type = "l",main = paste("Coherency (L =", L, ")"),col=4)
+}
+```
+
+
+7.12 For the processes in Problem 7.11:
+a) compute the phase between x_t and y_t.
+
+```{r}
+# Set parameters
+ 
+n <- 1024
+D <- 0
+
+# Simulate time series
+wt <- rnorm(n)
+xt <- wt
+yt <- arima.sim(list(order = c(1,0,0), ar = .9), n = 1024) + rnorm(n)
+z <- ts.union(xt, yt)
+Phase_L=numeric(4)
+
+# Estimate and plot coherency for different values of L using mvspec
+L_values <- c(1, 3, 41, 101) 
+
+
+Phase_L[1]<- mvspec(z,taper=0, plot = FALSE)$phase
+
+
+for (i in 2:4) {
+  
+  
+  L=L_values[i]
+ Phase_L[i]<- round(mvspec(z,taper=0, span = L, plot = FALSE)$phase,2)
+
+}
+
+for (i in 1:4) 
+cat("Phase of x_t, y_t when L =", L_values[i], "is:", Phase_L[i], "\n")
+
+```
+
+
+
+
+
+b) Simulate n=1024 normal observations from $x_t$ and $y_t$ for $\phi=0.9$, $\sigma^2=1$, and D=0.  Then estimate and plot the phase between the simulated series for the following values of L and comment:
+i) L=1, ii) l=3, iii) L=41, and iv) L=101
+
+```{r}
+
+# Set parameters
+n <- 1024
+D <- 0
+
+# Simulate time series
+wt <- rnorm(n)
+xt <- wt
+yt <- arima.sim(list(order = c(1,0,0), ar = .9), n = 1024) + rnorm(n)
+z <- ts.union(xt, yt)
+
+# Estimate and plot phse for different values of L using mvspec
+L_values <- c(1, 3, 41, 101) 
+
+par(mfrow = c(2, 2))  # Set up a 2x2 grid for plots
+
+phase<- mvspec(z,taper=0, plot = FALSE)$phase
+plot(phase, type = "l", main = paste("Phase (L =", 1, ")"), col=4)
+
+for (i in 2:4) {
+  
+  
+  L=L_values[i]
+ phase<- mvspec(z,taper=0, span = L, plot = FALSE)$phase
+
+
+  # Plot phase
+  plot(phase,  type = "l",main = paste("Phase (L =", L, ")"),col=4)
+}
+
+
+```
+

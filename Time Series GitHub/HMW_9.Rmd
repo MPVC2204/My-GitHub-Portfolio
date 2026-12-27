@@ -1,0 +1,149 @@
+---
+title: "Homework 9"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-11-08"
+output: html_document
+
+---
+ \usepackage{amsmath,amsfonts,amssymb,tinytex}
+ \newcommand{\cov}{\text{Cov}}
+ \newcommand{\iid}{\stackrel{iid}{\sim}}
+ \newcommand{\ind}{\stackrel{ind}{\sim}}
+
+
+  
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+
+
+6.1 Repeat the simulations and analyses in Example 6.1 and Example 6.2 with the following changes:
+
+a) Change sample size to n= 128 and generate and plot the same series as in example 6.1:
+
+    $x_{t1}  = 2 cos(2 \pi .06 t) + 3 sin(2 \pi .06 t)$
+    
+    $x_{t2}  = 4 cos(2 \pi .10 t) + 5 sin(2 \pi .10 t)$
+    
+    $x_{t3}  = 6 cos(2 \pi .40 t) + 7 sin(2 \pi .40 t)$
+    
+    $x_t = x_{t1} + x{t2} + x{t3}$
+    
+What is the major difference between these series and the series generated in Example 6.1? 
+    
+    
+```{r}
+library ("astsa")
+
+
+x1b = 2*cos(2*pi*1:100*6/100) + 3*sin(2*pi*1:100*6/100)
+x1 = 2*cos(2*pi*1:128*6/100) + 3*sin(2*pi*1:128*6/100)
+
+x2b = 4*cos(2*pi*1:100*10/100) + 5*sin(2*pi*1:100*10/100)
+x2 = 4*cos(2*pi*1:128*10/100) + 5*sin(2*pi*1:128*10/100)
+
+x3b = 6*cos(2*pi*1:100*40/100) + 7*sin(2*pi*1:100*40/100)
+x3 = 6*cos(2*pi*1:128*40/100) + 7*sin(2*pi*1:128*40/100)
+
+xb = x1b  + x2b + x3b
+x = x1  + x2 + x3
+
+par(mfrow=c(2,2))
+tsplot(x1, ylim=c(-10,10), main=expression(omega==6/100~~~A^2==13~~~t==128),col = 4)
+tsplot(x1b, ylim=c(-10,10), main=expression(omega==6/100~~~A^2==13~~t==100),col = 4)
+
+tsplot(x2, ylim=c(-10,10), main=expression(omega==10/100~~~A^2==41~~t==128),col = 4)
+tsplot(x2b, ylim=c(-10,10), main=expression(omega==10/100~~~A^2==41~~~t==100),col = 4)
+
+tsplot(x3, ylim=c(-10,10), main=expression(omega==40/100~~~A^2==85~~t==128),col = 4)
+tsplot(x3b, ylim=c(-10,10), main=expression(omega==40/100~~~A^2==85~~~t==100),col = 4)
+
+tsplot(x, ylim=c(-16,16), main="sum, t=128",col = 4)
+tsplot(xb, ylim=c(-16,16), main="sum, t=100",col = 4)
+
+
+```
+
+
+The major difference is the Fourier or fundamental frequencies.  $\omega_j = frac{j/n}$ the number of cycles "j" in "n" time points. For $x_1$ = 7.5 cycles vs 6 of $x_1$ when n=100.  For $X_2$ almost 12 vs 10 and for $X_3$ around 25 vs 20. Then the Fourier frequencies for n=128 are: $f(x_1)=7.5/128$\ $f(x_2)=12/128$\ $f(x_3)=25/128$.
+
+
+b) As in Example 6.2, compute and plot the periodogram of the series, $x_t$, generated in (a) and comment.
+
+```{r}
+P=Mod(fft(x)/sqrt(128))^2   #periodogrm
+sP= (4/128)*P               #scaled peridogram
+Fr=0:127/128               #fundamental frequencies
+tsplot(Fr, sP, type = "o", xlab="frequency", ylab="scaled periodogram", col=4, ylim=c(0,90))
+abline(v=.5, lty=5)
+abline(v=c(.1,.3,.7,.9), lty=1, col=gray(.9))
+axis(side=1, at=seq(.1,.9,by=.2))
+#spec.pgram(x,log="no")
+max(sP)
+```
+
+
+The scaled periodogram identifies the three components $x_1$, $x_2$ and $x_3$ of $x_t$. The predominant frequency in the series $\omega_j = {j/n}$ is the frequency with magnitude 72.2287.
+
+c) Repeat the analyses of (a) and (b) but with n = 100 (as in Example 6.1), and adding noise to $x_t$; that is: 
+
+$x_t = x_{t1} + x_{t2} + x_{t3} + w_t$
+            
+where $\omega_t ~ iid N(0, \sigma_w = 5)$. That is, you should simulate and plot the data, and then plot the periodogram of $x_t$ and comment.
+
+```{r}
+x1b = 2*cos(2*pi*1:100*6/100) + 3*sin(2*pi*1:100*6/100)
+x2b = 4*cos(2*pi*1:100*10/100) + 5*sin(2*pi*1:100*10/100)
+x3b = 6*cos(2*pi*1:100*40/100) + 7*sin(2*pi*1:100*40/100)
+w = rnorm(100,mean = 0,sd = sqrt(5))
+
+xb = x1b  + x2b + x3b + w
+
+par(mfrow=c(2,2))
+
+tsplot(x1b, ylim=c(-10,10), main=expression(omega==6/100~~~A^2==13~~t==100),col = 4)
+tsplot(x2b, ylim=c(-10,10), main=expression(omega==10/100~~~A^2==41~~~t==100),col = 4)
+tsplot(x3b, ylim=c(-10,10), main=expression(omega==40/100~~~A^2==85~~~t==100),col = 4)
+
+tsplot(xb, ylim=c(-16,16), main="sum, t=100",col = 4)
+
+
+
+
+
+```
+```{r}
+P=Mod(fft(xb)/sqrt(100))^2   #periodogrm
+sP= (4/100)*P               #scaled peridogram
+Fr=0:99/100                #fundamental frequencies
+tsplot(Fr, sP, type = "o", xlab="frequency", ylab="scaled periodogram", col=4, ylim=c(0,95))
+abline(v=.5, lty=5)
+abline(v=c(.1,.3,.7,.9), lty=1, col=gray(.9))
+axis(side=1, at=seq(.1,.9,by=.2))
+max(sP)
+```
+
+
+With n=100 we only have three magnitudes different than zero while with n=128 we could see some small magnitudes that were not in the horizontal.  Again the scaled periodogram identifies three main components of $x_t$ and the dominant frequency is the frequency with magnitude 85.8975. 
+
+6.3
+
+The data in star are the magnitude of a star taken at midnight for 600 consecutive days.  The data are taken from the classic text, The Calculus of Observations, a Treatise on Numerical Mathematics, by E.T. Whittaker and G.Robinson, (1923, Blackie and Son, Ltd.).  Plot the data, and then perform a periodogram analysis on the data and find the prominent periodic components of the data.  Remember to remove the mean from the data first.
+
+```{r}
+tsplot(star,main = "Magnitude of a Star taken at midnight",col = 4)
+```
+
+
+```{r}
+#Peridodogram
+
+n = length(star)
+Per = Mod(fft(star-mean(star)))^2/n
+sPer = (4/n)*Per
+Freq = (1:n-1)/n
+tsplot(Freq, sPer, type = "h", ylab = "scaled periodogram", xlab = "Freq", col = 4, xlim = c(0, 0.5))
+print(paste("Maximum value of scaled periodogram:", max(sPer)))
+```
+
+    The periodogram identifies 5 dominant components. The dominant frequency has a magnitud of 73.472 in the scaled periodogram 

@@ -1,0 +1,244 @@
+---
+title: "Homework 7"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-10-24"
+
+header-includes:
+- \usepackage{asmath,amsfonts,amssymb}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+
+
+
+4.10 
+
+In 4.39 we stated without proof that, for large n, the mean squared prediction error for ARMA(p,q) models is approximately (exact if q=0) $P_{n+m}^n= \sigma_w^2 \sum_{j=0}^{m-1} \psi_j^2$. To establish (4.39), write a future observation in terms of its causal representation $x_{n+m} = \sum_{j=0}^{\infty} \psi_j w_{m+n-j}$. Show that if an infinite history, {${x_n,x_{n-1},...,x_1,x_0,x_{-1},..}$}, is available, then
+
+$$x_{n+m}^n = \sum_{j=0}^\infty \psi_j \omega_{m+n-j} = \sum_{j=m}^\infty \psi_j \omega_{m+n-j}$$.
+
+
+$$x_{n+m}^n = \sum_{j=0}^\infty \psi_j \omega_{m+n-j} = \sum_{j=0}^{m-1} \psi_j \omega_{m+n-j} + \sum_{j=m}^\infty \psi_j \omega_{m+n-j} = \sum_{j=m}^\infty \psi_j \omega_{m+n-j}$$.
+
+Now use this result to show that
+
+$E[x_{n+m}-x_{n+m}^n]^2 = E[\sum_{j=0}^{m-1} \psi_j \omega_{n+m-j}]^2= \sigma_w^2 \sum_{j=0}^{m-1} \psi_j^2$
+
+\begin{align}
+
+E[x_{n+m} - \sum_{j=m}^\infty \psi_j \omega_{m+n-j}^n]^2 \\
+&= E[ \sum_{j=0}^\infty \psi_j \omega_{m+n-j} - \sum_{j=m}^\infty \psi_j \omega_{m+n-j}^n]^2 \\
+&= E[ \sum_{j=0}^{m-1} \psi_j \omega_{m+n-j} + \sum_{j=m}^\infty \psi_j \omega_{m+n-j}- \sum_{j=m}^\infty \psi_j \omega_{m+n-j}^n]^2 \\
+&= E[ \sum_{j=0}^{m-1} \psi_j \omega_{m+n-j} + (\sum_{j=m}^\infty \psi_j (\omega_{m+n-j} - \omega_{m+n-j}^n)]^2\\
+&= E [\sum_{j=0}^{m-1} \psi_j \omega_{m+n-j}]^2\\
+&=\sigma_w^2 \sum_{j=0}^{m-1} \psi_j^2
+
+\end{align}
+
+
+ 
+
+
+
+5.1 
+
+For the logarithm of the glacial varve data, say, $x_t$, presented in Example 4.27, use the first 100 observations and calculate the EWMA, $x_{n+1}^n$, discussed in Example 5.5, for n=1,...,100, using $\lambda = .25, .50,\ and\ .75$, and plot the EWMAs and the data superimposed on each other.  Comment on the results.
+
+```{r}
+library(astsa)
+set.seed(234)
+x = log(varve[1:100])
+x25 = HoltWinters(x, alpha= 0.75, beta = FALSE, gamma = FALSE)
+plot(x, type="o", ylab="log(varve)", main = "Lambda 0.25")
+lines(x25$fit[,1], col=2)
+legend(0,2.3,legend = c("Log varve", "Holtwinter"),lty =1, col = c(1,2), cex = .8)
+```
+```{r}
+set.seed(234)
+x = log(varve[1:100])
+x25 = HoltWinters(x, alpha= 0.50, beta = FALSE, gamma = FALSE)
+plot(x, type="o", ylab="log(varve)", main = "Lambda 0.50")
+lines(x25$fit[,1], col=2)
+legend(0,2.3,legend = c("Log varve", "Holtwinter"),lty =1, col = c(1,2), cex = .8)
+```
+```{r}
+set.seed(234)
+x = log(varve[1:100])
+x25 = HoltWinters(x, alpha= 0.25, beta = FALSE, gamma = FALSE)
+plot(x, type="o", ylab="log(varve)", main = "Lambda 0.75")
+lines(x25$fit[,1], col=2)
+legend(0,2.3,legend = c("Log varve", "Holtwinter"),lty =1, col = c(1,2), cex = .8)
+```
+
+
+
+For a larger lambda the series get smoother but also the Holtwinter curve picks and throughs grow farther apart of the original curve than with a small lambda. 
+
+
+5.2 
+
+In example 5.6, we fit an ARIMA model to the quarterly GNP series.  Repeat the analysis for the US GDP series in gdp.  Discuss all aspects of the fit as specified in the points at the beginning of Section 5.2 from plotting the data to diagnostics and model choice.
+
+```{r}
+#Plotting data
+par(mfrow =c(2,1))
+tsplot(gdp, col = 4, ylab="Billions of Dollars", main = "GDP")
+acf(gdp)
+```
+
+
+The data has a trend and the ACF has a slow linear decay this suggest that differenciating might be needed.
+
+```{r}
+#Transform data  1st difference log
+par(mfrow=c(3,1))
+data = diff(log(gdp))
+tsplot(data, ylab="% change", col=4, main="Growth rate GDP")
+acf2(data)
+
+```
+
+
+The growth rate of the GDP $x_t = \nabla log(y_t)$ appears to be a stable process.  The series mean is very close to zero so a model with out a constant will be the best for this series.  Since the ACF cuts off at lag 2  and the PACF seems to tail off in some lags we will fit first a MA(2) model.
+
+
+
+
+```{r}
+#Fit the model ARIMA(0,1,2)
+sarima(data, p=0,d=0,q=2, no.constant = TRUE)
+
+```
+
+
+The MA(2) with out a constant is not a good model according to the correlation in the p-values.
+
+I would try to fit the same model but this time with a constant, probably the mean is small = 0.0077 but it maight make a difference.
+```{r}
+#Fit the model ARIMA(0,0,2)
+sarima(data, p=0,d=0,q=2)
+
+```
+
+
+
+The model  definitely improved, all coefficients are significant, the residuals look like white noise, there is no obvious patterns,the residuals plot also shows that there might be outliers because a few standardized residuals exceed 3 standard deviations in magnitude.  According to the ACF plot there seems to be a some correlation in the residuals.  The normal Q-Q plot of the residuals suggests that the assumption of normality is not unreasonable.  The Q-Q plot also suggest there are positive outlier.
+
+the mean is small = 0.0077 but it might make a difference.
+
+The model
+$x_t = 0.008_{(.0008)} + 0.31_{(.06)} \hat{\omega}_{t-1} + 0.226_{(.055)} \hat{\omega}_{t-2} + \hat{\omega}_t$
+
+```{r}
+#Fit the model ARIMA(1,0,0)
+sarima(data, p=1,d=0,q=0)
+
+```
+
+
+It doesn't make sense to fit an AR model, but I still did it since the PACF has only one lag that passes the confidence interval after lag one.  But the AR model is not a good fit, a lot of its P-Values fall under the $\alpha$ line, the QQ-plot departures from the normal line in the tails.  And there are lags in the ACF that present correlation.
+
+
+5.3 
+
+Crude oil prices in dollars per barrel are in oil.  Fit an ARIMA(p,d,q) model to the growth rate performing all necessary diagnostics.  Comment.
+
+```{r}
+#Plotting data
+par(mfrow =c(2,1))
+tsplot(oil, col = 4, ylab="Dollars per barrel", main = "Oil Prices")
+acf(oil)
+qqnorm(oil, main = "Oil", col=4); qqline(oil, col=2, lwd=2)
+```
+
+
+The time series presents heterosquedasticity and a trend.  Also teh ACF has a slow linear decay which might suggest that differenciating is needed.
+
+```{r}
+doil <- diff(oil)
+par(mfrow =c(3,1))
+tsplot(doil, col = 4, ylab="Dollars per barrel", main = "Oil Prices")
+acf(doil)
+pacf(doil)
+qqnorm(doil, main = "Difference oil", col=4); qqline(doil, col=2, lwd=2)
+```
+
+
+With the difference the mean of the data appears to be stable around zero.The difference helped with the trend. However there appears to be high volatility at the end of 2008 and beggining of 2009.Using a log transformation might help remove the nonstationarity observable in the variance as a function of time. The difference of the series helped with the tails, but the QQ-plot still shows many outliers.
+
+```{r}
+par(mfrow =c(2,1))
+loil <- log(oil)
+tsplot(loil, col = 4,ylab = "% change", main = " Log Oil Prices")
+acf(loil)
+```
+
+
+The log smothes the series, but probably the best transformation is like in GDP the difference of the growth rate in the price of oil, $x_t = \nabla log(y_t)$.
+
+```{r}
+par(mfrow =c(3,1))
+dloil <- diff(log(oil))
+tsplot(dloil, col = 4,ylab = "% change", main = "Growth rate in the price of oil")
+acf2(dloil)
+qqnorm(dloil, main = "Difference log oil", col=4); qqline(dloil, col=2, lwd=2)
+```
+
+
+The QQ-plot of the difference log of the oil series shows more linearity and less deviation on the tails that the oil series.The variability was reduced significantly.  The ACF and PACF plots tail off this suggest an ARMA model with no constant since the mean of the series is really small 0.002.
+
+
+```{r}
+#Fit the model ARIMA(1,0,1)
+sarima(dloil, p=1,d=0,q=1, no.constant = TRUE)
+
+```
+
+
+
+The ACF shows correlation in the residuals, the AA-plot deviates from the normality in both edges and the p-values also show correlation.  This is not a good fit.
+
+```{r}
+#Fit the model ARIMA(1,0,1)
+#sarima(dloil, p=1,d=0,q=1)
+#The constant doesn't improve the model
+```
+
+
+Since it seems like the ACF cuts off after lag 3 it makes sence to fit an MA(3) model.
+
+```{r}
+#Fit the model ARIMA(0,0,3)
+sarima(dloil, p=0,d=0,q=3, no.constant = TRUE)
+
+```
+
+```{r}
+#Fit the model ARIMA(0,0,3)
+sarima(dloil, p=0,d=0,q=3)
+
+```
+
+
+
+The MA(3) model seems to be the better fit. Eventhough AIC and AIC corrected prefers the ARMA(1,1) model: -3.3146 and -3.3146 vs -3.3214 and -3.3146 of the MA(3) model. For the differenciated log oil data, the BIC gives a better score to the MA(3) model, -3.2898 vs ARMA(1,1) BIC of -3.2909.  Also the p-values look less correlated in the MA(3) model only 2 of the p-values in the MA(3) model fall under the line, while in the ARMA model 11 p-values fall under the line.  The three QQ-plots deviate from the ends, due to the otliers.  And the ACF plots in the three models (ARMA (1,1), MA(3) with no cosntant and MA(3) with constant, present correlation, again it might be because of the variability.  Fitting the MA(3) with and with out a constant makes a difference. The p-values in the MA(3) with out a constant behave better than the p-values of the MA(3) with a constant the mean is not significant in the model. but the AIC, AIC corrected and BIC prefer the MA(3) with a constant.
+
+$X_t = 0.1696_{(0.0424)} \hat{\omega}_{t-1} - 0.0886_{(0.0424)} \hat{\omega}_{t-2} + 0.1458_{(.0429)} \hat{\omega}_{t-3} + \hat{\omega}_t$

@@ -1,0 +1,203 @@
+---
+title: "Homework 3 Time Series"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-09-20"
+header-includes:
+- \usepackage{amsmath,amsfonts,amssymb}
+- \newcommand{\cov}{\text{Cov}}
+- \newcommand{\iid}{\stackrel{iid}{\sim}}
+- \newcommand{\ind}{\stackrel{ind}{\sim}}
+fontsize: 12pt
+output:
+  html_document:
+    toc: yes
+    toc_depth: '4'
+    df_print: paged
+  pdf_document:
+    keep_tex: yes
+    fig_caption: yes
+    latex_engine: pdflatex
+    number_sections: yes
+    toc: yes
+    toc_depth: 4
+---
+2.11 ACF for Gaussian White Noise series
+
+(a) Simulate a series of n = 500 Gaussian white noise observations and compute the sample ACF, ρ^(h) to lag 20. Compare the sample ACF you obtain to the actual ACF, ρ(h)
+
+```{r}
+set.seed(123)
+w_1 = rnorm(500,0,1)
+
+# Plotting the sample autocorrelation function
+par(mfrow=c(1,2))
+ts.plot(w_1,ylab="")
+acf(w_1, 20, ylab = 'ACF(w_1)')
+
+```
+The sample auto correlation function is one at h=0 and zero other wise, just like the actual autocorrelation function.
+
+ρ(h) =     $$\sigma^2_w$$ at $$h=0$$\\
+           0   other wise
+           
+           
+here $$\sigma^2_w =1$$
+
+b) Repeat part a using n=50
+```{r}
+set.seed(123)
+w_2 = rnorm(50,0,1)
+
+# Plotting the sample autocorrelation function
+par(mfrow=c(1,2))
+ts.plot(w_2,ylab="")
+acf(w_2, 20, ylab = 'ACF(w_2)')
+
+```
+Even though the white noise is less in the series, the ACF remains similar to the acctual ACF.
+
+2.13 Simulate 500 observations from the AR model specified in Example 1.9 and then plot the sample ACF to lag 50.  What does the sample ACF tell you about the approximate cyclic behavior of the data?
+
+```{r}
+set.seed(123)
+w = rnorm(550,0,1) # 50 extra to avoid startup problems
+x = filter(w, filter=c(1.5,-0.75), method="recursive")[-(1:50)] # remove first 50
+plot.ts(x, main="autoregression", col = 4)
+acf(x, 50, ylab = 'ACF(x)')
+
+```
+
+
+There is periodicity corresponding to the correlation between values separated by 10 units.  That means that observations 10 units apart are strongly positive correlated.  And observations 5, 15, 25, 35, 45 are negatively correlated.
+
+
+
+3.1 A Structural Model For the Johnson & Johnson data, say $$y_t$$, shown in Fig. 1.1,
+let $$x_t = log(y_t)$$. In this problem, we are going to fit a special type of structural model,
+$$x_t = T_t + S_t + N_t$$ where $$T_t$$ is a trend component, $$S_t$$ is a seasonal component, and $$N_t$$ is noise. In our case, time t is in quarters (1960.00, 1960.25,... ) so one unit of time is a year.
+
+(a) Fit the regression model
+
+$$x_t = β_t + α_1Q_1(t) + α_2Q_2(t) + α_3Q_3(t) + α_4Q_4(t) + w_t$$
+
+where $$Q_i(t) = 1$$ if time t corresponds to quarter i = 1, 2, 3, 4, and zero otherwise.
+The $$Q_i(t)$$’s are called indicator variables. We will assume for now that $$w_t$$ is a Gaussian white noise sequence.
+
+```{r}
+library(astsa)
+trend = time(jj) - 1970 # helps to 'center' time
+Q = factor(cycle(jj) ) # make (Q)uarter factors
+reg = lm(log(jj)~0 + trend + Q, na.action=NULL) # no intercept
+#model.matrix(reg) # view the model design matrix
+summary(reg) # view the results
+
+
+```
+
+
+(b) If the model is correct, what is the estimated average annual increase in the logged earnings per share?
+
+1.0528 + 1.0809 + 1.1510 + 0.8823
+```{r}
+sum(1.0528 + 1.0809 + 1.1510 + 0.8823)
+```
+
+
+(c) If the model is correct, does the average logged earnings rate increase or decrease from the third quarter to the fourth quarter? And, by what percentage does it increase or decrease?
+
+It decreases by 23.3449 %
+
+
+(d) What happens if you include an intercept term in the model in (a)? Explain why there was a problem.
+
+```{r}
+regint = lm(log(jj)~trend + Q, na.action=NULL) # with intercept
+summary(regint) # view the results
+
+```
+
+If we include the intercept, Q1 coefficient disappears.  This is a problem if we want to know the effect per quarter.
+
+(e) Graph the data, $$x_t$$, and superimpose the fitted values, say $$\hat{x_t}$$, on the graph.  Examine the residuals, $$x_t − \hat{x_t}$$, and state your conclusions. Does it appear that the model fits the data well (do the residuals look white)?
+
+```{r}
+par(mfrow=c(1,2))
+plot(log(jj), main="Data & fitted value", col=4) #data
+lines(fitted(reg), col=2) #fitted
+plot(log(jj) - fitted(reg), main="Residuals", col=4)
+```
+The regression fits well the data. The residuals look white.
+
+
+3.2 For the mortality data examined in Example 2.2:
+
+(a) Add another component to the regression in (2.21) that accounts for the particulate count four weeks prior; that is, add Pt−4 to the regression in (2.21). State your conclusion.
+
+```{r}
+#pairs(cbind(Mortality=cmort, Temperature=tempr, Particulates=part))
+n=length(tempr)
+temp = tempr-mean(tempr) # center temperature
+temp2 = temp^2
+trend = time(cmort) # time
+fit1 = lm(cmort~ trend + temp + temp2 + part, na.action=NULL)
+fit2 = lm(cmort[5:n]~ trend[5:n] + temp[5:n] + temp2[5:n] + part[5:n] + part[1:(n-4)], na.action=NULL)
+summary(fit2) # regression results
+
+```
+According to the results, all predictors are significant for the model.  And the adjusted R-sr is 0.6041 wich suggest a moderate postitive linear correlation.
+
+Draw a scatter plot matrix of Mt, Tt, Pt and Pt−4 and then calculate the pairwise correlations between the series. Compare the relationship between Mt and Pt versus Mt and Pt−4.
+
+```{r}
+pairs(cbind(Mortality=cmort[5:n], Temperature=tempr[5:n], Particulates=part[5:n], Pt4=part[1:(n-4)]))
+```
+```{r}
+cor(cbind(Mortality=cmort[5:n], Temperature=tempr[5:n],Particulates=part[5:n], Pt4=part[1:(n-4)]))
+```
+
+The correlation between Mortality and Particulate 4 weeks prior is 0.5209993 slightly stronger than the correlation between mortality and Particulate with a correlation of 0.4422896.
+
+3.3  In this problem, we explore the difference between a random walk and a trend stationary process.
+
+a) Generate four series that are random walk with drift, (1.4), of length n=500 with δ=0.01 and σw=1. Call the data $$x_t$$ for t=1,...,500. Fit the regression $$x_t=β_t+w_t$$ using least squares. Plot the data, the true mean function (i.e., $$μ_t=0.01t$$ and the fitted line, $$\hat{x_t}=\hat{β_t}$$, on the same graph. 
+
+```{r}
+set.seed(123)
+par(mfrow=c(2,2), mar=c(2.5,2.5,0,0)+.5, mgp=c(1.6,.6,0)) # set up
+for (i in 1:4){
+    x = ts(cumsum(rnorm(500,.01,1)))        # data
+    regx = lm(x~0+time(x), na.action=NULL)  # regression
+    plot(x, ylab='Random Walk with Drift')     # plots
+    abline(a=0, b=.01, col=2, lty=2)        # true mean (red - dashed)
+    abline(regx, col=4)                     # fitted line (blue - solid)
+}
+```
+
+b) Generate four series of length n=500 that are linear trend plus noise, say $$y_t=0.01t+w_t$$, where t and $$w_t$$ are as in part (a). Fit the regression $$y_t=β_t+w_t$$ using least squares. Plot the data, the true mean function (i.e., μt=0.01t and the fitted line, $$\hat{y_t}=\hat{β_t}$$, on the same graph.
+
+```{r}
+set.seed(123)
+n = 500
+d = 0.01
+t = 1:n
+par(mfrow=c(2,2), mar=c(2.5,2.5,0.5,0)+0.5, mgp=c(1.6,0.6,0)) 
+for (i in 1:4){
+  w = rnorm(n, 0, 1)
+  y = d * t + w          #model
+  m_b = d*t              #true mean function
+  fit_b = lm(y~0 + t)    #regression
+  min_yb = floor(min(y)); max_yb = ceiling(max(y)) #sets y-axis limit
+  plot(t, y, ylim=c(min_yb,max_yb), type="l", main=paste("Linear Trend Plus Noise",i)) #plots
+  lines(t, fitted(fit_b), col= 4)#fitted line (blue, solid)
+  lines(t, m_b, col= 2,lty=2) #true mean (red, dashed)
+}
+```
+
+
+
+
+c) Comment on differences between results on part (a) and part (b)
+
+In the model of the linear trend with noise the fitted line and the true mean line are very close compere to the random walk with drift model.  This is because in the linear trend the errors are independent while in the random walk they are correlated.
+
+

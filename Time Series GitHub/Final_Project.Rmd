@@ -1,0 +1,330 @@
+---
+title: "FInal Project"
+author: "Maria Priscila Vargas Fierro"
+date: "2023-11-27"
+output: html_document
+---
+\usepackage{amsmath,amsfonts,amssymb,tinytex}
+ \newcommand{\cov}{\text{Cov}}
+ \newcommand{\iid}{\stackrel{iid}{\sim}}
+ \newcommand{\ind}{\stackrel{ind}{\sim}}
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,tidy=TRUE,fig.width=6, fig.height=4)
+```
+
+Read data
+
+```{r}
+library(astsa)
+library(tidyverse)
+
+df <- read.csv("C:/Users/MPVC_/OneDrive/Escritorio/PhD/Time Series/Final Project/TTLCON.csv")
+df$DATE <- as.Date(df$DATE)
+
+```
+
+Plot of time series
+
+```{r}
+df_ts <- ts(df$TTLCON, start = c(year(df$DATE[1]), month(df$DATE [1])),
+                  end = c(year(df$DATE[nrow(df)]), month(df$DATE[nrow(df)])),
+                  frequency = 12)
+
+tsplot(df_ts, col = 4)
+
+```
+
+```{r}
+
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+plot(decompose(df), col=4)
+```
+
+
+I tried differentiating and seasonal differentiating the series, but there was still a cycle in the trend.  So i will go for the Box-Cox transformation.
+
+Box-Cox transform. Optimal lambda = 0.0606
+```{r}
+# Box- Cox transform
+library(MASS)
+boxcox_results <- boxcox(df$TTLCON~1)
+
+lambda_op <- boxcox_results$x[which.max(boxcox_results$y)]
+
+#lambda_op = 0.06060606
+
+df_o$TTLCON <- (df$TTLCON ^ lambda_op - 1) / lambda_op
+```
+
+
+
+
+```{r}
+df_o <- ts(df_o$TTLCON, start = c(year(df$DATE[1]), month(df$DATE [1])),
+                  end = c(year(df$DATE[nrow(df)]), month(df$DATE[nrow(df)])),
+                  frequency = 12)
+
+df_o
+
+```
+
+```{r}
+#Plot series
+
+tsplot(df_o, col = "blue")
+```
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+
+plot(decompose(df_o), col= "blue")
+
+
+```
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+x<-diff(df_o)
+tsplot(x,col = "blue")
+```
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+
+plot(decompose(x), col="blue")
+```
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+x<-diff(x, 12)
+tsplot(x,col = "blue")
+mean(x)
+```
+
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+
+plot(decompose(x), col="blue")
+```
+```{r}
+acf2(x)
+```
+
+```{r}
+sarima(df_o, p=1,d=1,q=1,P=1,D=1,Q=0,S=12, col=4)
+```
+```{r}
+sarima(df_o, p=1,d=1,q=1,P=2,D=1,Q=0,S=12, col=4)
+```
+```{r}
+sarima(df_o, p=1,d=1,q=1,P=2,D=1,Q=1,S=12, col=4)
+```
+```{r}
+sarima(df_o, p=2,d=1,q=1,P=2,D=1,Q=0,S=12, col=4)
+```
+
+Box-Cox Transformation is not enough. I will try detrending the series, fitting the trend and then incorporating the fitted values to the series to form a stationary series.
+
+$x_t = \mu_t + y_t$
+
+$\hat{y}_t = x_t - \hat{\mu}_t$
+
+$\mu_t = \beta_0 + \beta_1 t + \beta_2 t^2 + \beta_3 t^3$
+
+```{r}
+#Fitting the trend
+
+df_dt <- ts(df$TTLCON, start = c(year(df$DATE[1]), month(df$DATE [1])),
+                  end = c(year(df$DATE[nrow(df)]), month(df$DATE[nrow(df)])),
+                  frequency = 12)
+
+t = time(df_dt) - 2007
+
+t_2 = (time(df_dt) - 2007)^2
+
+t_3 = (time(df_dt) - 2007)^3
+
+fit = lm(df_dt ~ t + t_2 + t_3, na.action = NULL)
+
+summary(fit)
+
+
+
+```
+
+$\hat{mu}_t = 78042.721 + 219.54 t + 4.754 t^2 + 18.565 t^3 $
+
+$\hat{y}_t = x_t - 78042.721 - 219.54 t- 4.754 t^2 - 18.565 t^3$
+
+```{r}
+y_hat = df_dt - 78042.721 - 219.54*t - 4.754*t_2 - 18.565*t_3
+tsplot(y_hat, col = 4)
+```
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.5)  # Size of axis tick labels
+
+plot(decompose(y_hat), col=4)
+```
+
+```{r}
+y_hat_d <- diff(y_hat)
+tsplot((y_hat_d), col = 4)
+```
+```{r}
+y_hat_dd <- diff(y_hat_d,12)
+tsplot((y_hat_dd), col= 4)
+```
+# THere is still heteroskedasticity, I will try to detrend the Box-Cox transformation of the original series to see if that help.
+
+
+
+
+```{r}
+
+#Fitting the trend of the Box-Cox transformation
+
+
+t = time(df_o) - 2007
+
+t_2 = (time(df_o) - 2007)^2
+
+t_3 = (time(df_o) - 2007)^3
+
+fit_o = lm(df_o ~ t + t_2 + t_3, na.action = NULL)
+
+summary(fit_o)
+
+
+```
+
+
+$\hat{mu}_t =  16.18 + .01372 t -0.001637 t^2 + 0.000414 t^3 $
+
+$\hat{y_o}_t = x_t  - 16.18 - .01372 t +0.001637 t^2 - 0.000414 t^3$
+
+
+```{r}
+y_hat_o = df_o  - 16.18 - .01372*t +0.001637*t_2 - 0.000414*t_3 
+tsplot(y_hat_o, col = 4)
+```
+
+
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.5)  # Size of axis tick labels
+
+plot(decompose(y_hat_o),col=4)
+```
+
+Seasonal differenciated acf and pacf
+```{r}
+y_d <- diff(y_hat_o)
+#y_dd <- diff(y_d)
+y_dd <- diff(y_d,12)
+acf2(y_hat_o, col=4)
+#acf2(y_d, col=4)
+acf2(y_dd, col=4)
+
+```
+```{r}
+sarima(y_hat_o,1,1,1,P=1,D=1,Q=0, 12, col=4)
+```
+# I will cut the series to the first 180 observations if not I am not going to progress. The trend is too dominant and there are otuliers.
+
+```{r}
+df_cut <- ts(df$TTLCON, start = c(year(df$DATE[1]), month(df$DATE [1])),
+                  end = c(year(df$DATE[160]), month(df$DATE[160])),
+                  frequency = 12)
+
+tsplot(df_cut, col = 4)
+
+```
+```{r}
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+
+plot(decompose(df_cut), col=4)
+```
+
+The decomposed plot shows a linear trend and anual seasonality and heteroskedasticity.
+
+
+Differenciate the series to detrend it and seasonal differenciation to address for seasonality
+
+```{r}
+
+x_d <- diff(df_cut)
+x <- diff(x_d,12)
+
+
+par(mfrow = c(1, 1), mar = c(5, 4, 4, 2) + 0.1)
+par(cex.lab = 0.7,   # Size of axis labels
+    cex.main = 1.5,  # Size of main title
+    cex.sub = 0.5,   # Size of sub-title
+    cex.axis = 0.8)  # Size of axis tick labels
+
+plot(decompose(x), col=4)
+
+```
+
+
+
+Since the trend seems of the form $r_t$ I will use the log transformation.  Hopefully it also helps with heteroskedasticity.
+
+
+LOG TRANSFORM SERIES
+```{r}
+y <- log(df_cut)
+tsplot(y, col=4)
+
+```
+Dtrending the series by differentiating and seasonal differenciating
+```{r}
+z <- diff(y)
+z <- diff(z,12)
+tsplot(z,col=4)
+
+```
+```{r}
+plot(decompose(z),col=4)
+```
+Autocorrelation Function of the log series.
+
+```{r}
+acf2(z, col=4)
+```
+```{r}
+sarima(z,2,0,0,P=1,D=0,Q=1,12,col=4)
+```
+
