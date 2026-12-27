@@ -1,0 +1,65 @@
+import random
+print(random.random())
+print(random.randint(1,10))
+print(random.uniform(5.5,25.5))
+colors = ['red','blue','green','yellow','black']
+print(random.choice(colors))
+print(random.sample(colors,3))
+numbers = [1,2,3,4,5]
+random.shuffle(numbers)
+print(numbers)
+Rock-paper-scissors simulation
+
+print('Choose from (0)Rock, (1)Paper, (2)scissors, write the number of your option')
+user_option = int(input())
+computer_option = random.randint(0,2)
+if user_option == computer_option:
+    print('Tie')
+if user_option == 0 and computer_option == 1:
+        print('Computer wins')
+if user_option == 0 and computer_option == 2:
+            print('User wins')
+if user_option == 1 and computer_option == 0:
+                print('User wins')
+if user_option == 1 and computer_option == 2:
+                    print('Computer wins')
+if user_option == 2 and computer_option == 0:
+                        print('Computer wins')
+if user_option == 2 and computer_option == 1:
+                            print('User wins')
+print('Çomputer option was:',computer_option,'you choose', user_option)
+Guess the number game
+computer_number = random.randint(1,100)
+user_number = int(input('Guess an interger number from 0 to 100:  '))
+if computer_number==user_number:
+  print('You guessed')
+if computer_number < user_number:
+  print('Too high')
+if computer_number > user_number:
+  print('Too low')
+print('The number was',computer_number)
+A scrambled word game
+
+
+def shuffle_word(word):
+  word_list = list(word)
+  random.shuffle(word_list)
+  return ''.join(word_list)
+
+word_list = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+word = random.choice(word_list)
+scrambled_word = shuffle_word(word)
+print(scrambled_word)
+
+for _ in range(3):  # 3 attempts
+    user_guess = input('Guess what word is it: ')
+    if user_guess == word:
+        print('You guessed it!')
+        break
+    else:
+        print('You did not guess, try again')
+
+else:
+    print('You ran out of attempts')
+    print('The word was:', word)
+
