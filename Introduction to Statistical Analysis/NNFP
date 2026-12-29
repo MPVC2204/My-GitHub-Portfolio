@@ -1,0 +1,117 @@
+##
+using CSV, DataFrames, RCall
+#
+HR1= CSV.File("C:\\Users\\MPVC_\\OneDrive\\Escritorio\\PhD\\Stat 5428\\HR1.csv") |> DataFrame
+describe(HR1)
+
+#Erase coloumns that are not going to be used
+df = select!(HR1,Not(:"Posted On"))
+df = select!(df,Not(:"Montherase"))
+df= select!(df,Not(:"Area Locality"))
+df
+using CategoricalArrays, StatsModels
+
+## converting strings to categorical variables
+df.month=CategoricalArray(df.month)
+df."Area Type"=CategoricalArray(df."Area Type")
+df.City=CategoricalArray(df.City)
+df."Furnishing Status"=CategoricalArray(df."Furnishing Status")
+df."Tenant Preferred"=CategoricalArray(df."Tenant Preferred")
+df."Point of Contact"=CategoricalArray(df."Point of Contact")
+df
+
+#Renaming coloumns
+cnames=["month", "bhk", "rent", "size", "floor", "totalfloors", "areatype", "city", "furnstat","tenantpref","bathroom","contact"]
+rename!(df,Symbol.(cnames))
+
+## coding categories into dummies
+mf = ModelFrame(@formula(bhk ~ 1 + month+areatype+city+furnstat+tenantpref+contact+contact), df, contrasts = Dict(:x => DummyCoding(base="abr"), :x=>DummyCoding(base="Super Area"), :x=>DummyCoding(base="Hyderabad"),:x=>DummyCoding(base="Unfurnished"), :x=>DummyCoding(base="Family"), :x=>DummyCoding(base="Contact Owner")))
+
+# matrix of dummies
+mm=ModelMatrix(mf).m
+mnames=coefnames(mf)
+mfdf=DataFrame(mm,Symbol.(mnames))
+println(mnames)
+
+# changing the variable names to suitable
+newnames=["intc","jul","jun","may","carpetarea","superarea","Chennai","Delhi","Huderabad","Kokata","Mumbai","semi_furn","unfurnished","bach_fam","fam","builder","owner"]
+rename!(mfdf,newnames)
+describe(mfdf)
+
+### Standardization by min and max for continuous variables
+#Min Max Normalization
+mfdf.sbhk= (df.bhk .- minimum(df.bhk)) ./
+                  (maximum(df.bhk) - minimum(df.bhk))
+mfdf.srent = (df.rent .- minimum(df.rent)) ./ (maximum(df.rent) .- minimum(df.rent))
+mfdf.ssize = (df.size .- minimum(df.size)) ./
+                  (maximum(df.size) .- minimum(df.size))
+mfdf.sfloor = (df.floor .- minimum(df.floor)) ./
+                  (maximum(df.floor) .- minimum(df.floor))
+mfdf.stotalfloors = (df.totalfloors .- minimum(df.totalfloors)) ./
+                  (maximum(df.totalfloors) .- minimum(df.totalfloors))
+mfdf.sbathroom = (df.bathroom .- minimum(df.bathroom)) ./
+                  (maximum(df.bathroom) .- minimum(df.bathroom))
+describe(mfdf)
+
+# to get the right hand side formula
+join(names(mfdf),"+")
+
+## Consider a sample of size 70% for training data
+using Random, Statistics, StatsBase, RDatasets
+Random.seed!(23123)
+
+function partitionTrainTest(mfdf, at = 0.6)
+    n = nrow(mfdf)
+    idx = shuffle(1:n)
+    train_idx = view(idx, 1:floor(Int, at*n))
+    test_idx = view(idx, (floor(Int, at*n)+1):n)
+    mfdf[train_idx,:], mfdf[test_idx,:]
+end
+
+using RDatasets,RCall
+
+trmfdf,testmfdf = partitionTrainTest(mfdf, 0.7) # 70% train
+
+## loading neuralnet package from R
+@rimport neuralnet as nnet
+
+### model formula
+nformu=@formula(srent~jul+jun+may+carpetarea+superarea+Chennai+Delhi+Huderabad+Kokata+Mumbai+semi_furn+unfurnished+bach_fam+fam+builder+owner+sbhk+ssize+sfloor+stotalfloors+sbathroom)
+
+#Model 0
+nmodel = nnet.neuralnet(nformu,data=trmfdf,hidden=1,threshold = 0.01,  algorithm = "rprop+",var"linear.output"=true);
+nmodel["result.matrix"]
+@rimport base as rbase
+rbase.plot(nmodel)
+#nnet.gwplot(nmodel, var"selected.covariate"="sage")
+
+#Model 1
+nmodel1 = nnet.neuralnet(nformu,data=trmfdf,hidden=8,threshold = 0.01,  algorithm = "rprop+",var"linear.output"=true);
+nmodel1["result.matrix"]
+@rimport base as rbase
+rbase.plot(nmodel1,rep='best')
+#nnet.gwplot(nmodel1, var"selected.covariate"="sage")
+
+######################################################
+##### predictions on test Data
+##########################################################
+
+#checkpred=nnet.prediction(nmodel1);
+checkpred=nnet.compute(nmodel1,trmfdf, rep=1);
+
+# categorical outcome
+tpred= nnet.compute(nmodel1, testmfdf,rep=1);
+names(tpred)
+a=tpred[Symbol("net.result")];
+#[a[3500:3521],a[7021:7042]]
+
+#MSE
+#test.r <- (testmfdf$srent)*(max(df$rent)-min(df$rent))+min(df$rent)
+MSEnn=sum((testmfdf.srent - tpred.net.result)^2)/nrow(testmfdf)
+
+#Plot Actual vs predicted
+@rput testmfdf tpred a
+R" par(mfrow=c(1,1))" 
+R"plot(testmfdf$srent,a,col='red',main='Real vs predicted NN',pch=18,cex=0.7)" 
+R" abline(0,1,lwd=2)" 
+R"legend('bottomright',legend='NN',pch=18,col='red', bty='n')" 
